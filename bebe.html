@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bebê">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="estilo.css">
+<title>Registro do bebê · Casa de Luli, Guga e Nando</title>
+<style>
+  .topo-bb { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 4px; }
+  .topo-bb .quem { font-size: 15px; color: var(--suave); }
+  .topo-bb .quem b { color: var(--texto); }
+  .topo-bb a, .topo-bb button { font-size: 14px; color: var(--suave); border: 1.5px solid var(--linha); border-radius: 10px; padding: 6px 10px; background: #fff; text-decoration: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="faixa-demo" class="faixa-demo" hidden>
+  <span>🧪 Modo demonstração. Senha: 1234</span>
+  <span><a href="painel.html" style="color:#fff;font-weight:700;margin-right:8px">Painel ›</a><a href="index.html" style="color:#fff;font-weight:700">Funcionárias ›</a></span>
+</div>
+<main>
+  <section id="tela-senha" hidden>
+    <div class="boas-vindas"><div class="casa">👶</div><h1>Registro do bebê</h1><p>Família Lobo Coutinho</p></div>
+    <div class="campo-cpf">
+      <label for="senha">Senha do painel</label>
+      <input id="senha" type="password" autocomplete="current-password" style="font-size:24px">
+      <div class="espaco"></div>
+      <button id="btn-senha" class="botao verde">Entrar</button>
+    </div>
+  </section>
+  <section id="tela-quem" hidden>
+    <div class="boas-vindas"><div class="casa">🙋</div><h1>Quem está registrando?</h1><p>Fica salvo neste celular.</p></div>
+    <div class="chips" id="quem-chips" style="justify-content:center;margin-top:20px"></div>
+    <input id="quem-outro" class="entrada-txt" placeholder="Outro nome (ex.: Vovó)" maxlength="30">
+    <div class="espaco"></div>
+    <button id="btn-quem" class="botao verde">Continuar</button>
+  </section>
+  <section id="tela-bebe" hidden>
+    <div class="topo-bb">
+      <span class="quem">Registrando como <b id="quem-nome"></b></span>
+      <span><button id="btn-trocar-quem">Trocar</button> <a href="painel.html">Painel</a></span>
+    </div>
+    <div id="area-bebe"></div>
+  </section>
+</main>
+<div id="modal" class="modal" hidden><div class="caixa" id="modal-caixa"></div></div>
+<div id="tela-cheia" class="tela-cheia" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="logica.js"></script>
+<script src="api.js"></script>
+<script src="bebe-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { senha: null, quem: null, ui: null };
+  function h(tag, props, filhos) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+    });
+    (filhos || []).forEach(function (f) { if (f === null || f === undefined || f === false) return; el.appendChild(typeof f === 'string' ? document.createTextNode(f) : f); });
+    return el;
+  }
+  function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function gravar(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* nada */ } }
+  var tt;
+  function toast(msg, tipo) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (tipo === 'erro' ? ' erro' : ''); t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, tipo === 'erro' ? 6000 : 3000); }
+  function abrirModal(filhos) { var c = $('modal-caixa'); while (c.firstChild) c.removeChild(c.firstChild); filhos.forEach(function (f) { if (f) c.appendChild(f); }); $('modal').hidden = false; c.scrollTop = 0; }
+  function fecharModal() { $('modal').hidden = true; }
+  $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) fecharModal(); });
+  function lerFoto(arquivo) {
+    return new Promise(function (res) {
+      if (!arquivo) return res(null);
+      var url = URL.createObjectURL(arquivo); var img = new Image();
+      img.onload = function () {
+        var esc = Math.min(1, 900 / Math.max(img.naturalWidth, 1)); var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * esc); c.height = Math.round(img.naturalHeight * esc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); res(null); };
+      img.src = url;
+    });
+  }
+  function mostrar(id) { ['tela-senha', 'tela-quem', 'tela-bebe'].forEach(function (t) { $(t).hidden = t !== id; }); }
+  function carregando(sim) {
+    var t = $('tela-cheia');
+    if (!sim) { t.hidden = true; return; }
+    while (t.firstChild) t.removeChild(t.firstChild);
+    t.className = 'tela-cheia carregando'; t.hidden = false; t.appendChild(h('div', { class: 'girando' })); t.appendChild(h('p', { text: 'Carregando...' }));
+  }
+
+  function telaQuem() {
+    var box = $('quem-chips'); while (box.firstChild) box.removeChild(box.firstChild);
+    var escolhido = S.quem;
+    ['Gabi', 'Carlos'].forEach(function (n) {
+      var b = h('button', { class: 'chip' + (escolhido === n ? ' sel' : ''), style: 'font-size:22px;padding:14px 22px', onclick: function () {
+        escolhido = n; $('quem-outro').value = ''; Array.prototype.forEach.call(box.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel');
+      } }, [n]);
+      box.appendChild(b);
+    });
+    $('btn-quem').onclick = function () {
+      var nome = $('quem-outro').value.trim() || escolhido;
+      if (!nome) { toast('Escolha quem está registrando.', 'erro'); return; }
+      S.quem = nome; gravar('casa_quem', nome); iniciar();
+    };
+    mostrar('tela-quem');
+  }
+
+  function iniciar() {
+    if (!S.senha) { mostrar('tela-senha'); return; }
+    if (!S.quem) { telaQuem(); return; }
+    $('quem-nome').textContent = S.quem;
+    if (!S.ui) S.ui = BebeUI.criar({ container: $('area-bebe'), h: h, chamar: Api.chamar, familia: true,
+      credenciais: function () { return { senha: S.senha, quem: S.quem }; }, abrirModal: abrirModal, fecharModal: fecharModal, toast: toast,
+      falar: function () { /* sem voz na página dos pais */ }, lerFoto: lerFoto });
+    carregando(true);
+    S.ui.recarregar().then(function (r) {
+      carregando(false);
+      if (!r.ok) {
+        toast(r.erro, 'erro');
+        if (r.senhaErrada) { S.senha = null; gravar('casa_painel', null); mostrar('tela-senha'); }
+        return;
+      }
+      mostrar('tela-bebe');
+    });
+  }
+
+  $('btn-senha').addEventListener('click', function () { S.senha = $('senha').value; gravar('casa_painel', S.senha); iniciar(); });
+  $('senha').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') $('btn-senha').click(); });
+  $('btn-trocar-quem').addEventListener('click', telaQuem);
+  function atualizarSilencioso() { if (S.ui && !$('tela-bebe').hidden && $('modal').hidden) S.ui.recarregar(); }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') atualizarSilencioso(); });
+  setInterval(atualizarSilencioso, 60 * 1000);
+
+  if (Api.demo) $('faixa-demo').hidden = false;
+  S.senha = ler('casa_painel'); S.quem = ler('casa_quem');
+  iniciar();
+})();
+</script>
+</body>
+</html>

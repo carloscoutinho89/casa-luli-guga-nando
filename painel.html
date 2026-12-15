@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<title>Painel · Casa de Luli, Guga e Nando</title>
+<style>
+  :root {
+    --fundo: #f4f1eb; --cartao: #fff; --texto: #1d2722; --suave: #66706b; --linha: #e3ddd3;
+    --verde: #2b8a52; --verde-escuro: #1f6b3f; --verde-claro: #e6f4ec; --laranja: #d9600f; --laranja-claro: #fff0e2;
+    --vermelho: #c92a2a; --vermelho-claro: #ffe8e8; --azul: #1c6fb8; --azul-claro: #e7f1ff; --amarelo: #fff4c4;
+    --marca: #2f5d50; --sombra: 0 1px 6px rgba(40, 32, 20, .08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto); }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.4; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  [hidden] { display: none !important; }
+  a { color: var(--azul); }
+  .faixa-demo { background: #3b3b98; color: #fff; font-size: 14px; padding: 7px 14px; text-align: center; }
+
+  /* login */
+  .login { max-width: 380px; margin: 12vh auto 0; padding: 0 18px; text-align: center; }
+  .login .casa { font-size: 56px; }
+  .login h1 { margin: 8px 0 20px; font-size: 26px; }
+
+  /* topo e abas */
+  header { background: var(--marca); color: #fff; position: sticky; top: 0; z-index: 10; }
+  .topo { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 6px; }
+  .topo h1 { font-size: 19px; margin: 0; }
+  .topo small { display: block; opacity: .8; font-size: 13.5px; font-weight: 400; }
+  .topo .acoes button { color: #fff; background: rgba(255,255,255,.14); border-radius: 10px; padding: 7px 11px; font-size: 14px; margin-left: 6px; }
+  nav { max-width: 980px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 4px 10px 0; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { color: rgba(255,255,255,.78); padding: 10px 12px 11px; font-size: 15px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+  nav button.ativa { color: #fff; border-bottom-color: #ffd43b; }
+  nav .contador { display: inline-block; min-width: 19px; padding: 0 5px; border-radius: 10px; background: #ffd43b; color: #333; font-size: 12px; margin-left: 4px; text-align: center; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px 14px 80px; }
+
+  /* componentes */
+  .cartao { background: var(--cartao); border-radius: 16px; padding: 14px; box-shadow: var(--sombra); margin-bottom: 12px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  h2 { font-size: 19px; margin: 18px 2px 10px; }
+  h2:first-child { margin-top: 2px; }
+  h3 { font-size: 17px; margin: 0; }
+  .suave { color: var(--suave); }
+  .peq { font-size: 13.5px; }
+  .linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .entre { justify-content: space-between; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+  .c-verde { background: var(--verde-claro); color: var(--verde-escuro); }
+  .c-cinza { background: #ecebe7; color: #555; }
+  .c-amarelo { background: var(--amarelo); color: #7a5b00; }
+  .c-vermelho { background: var(--vermelho-claro); color: var(--vermelho); }
+  .c-laranja { background: var(--laranja-claro); color: #a14500; }
+  .c-azul { background: var(--azul-claro); color: #174a7c; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 15px; background: #fff; border: 1.5px solid var(--linha); }
+  .btn.prim { background: var(--verde); color: #fff; border-color: var(--verde); }
+  .btn.perigo { color: var(--vermelho); border-color: #f1b5b5; }
+  .btn.mini { padding: 5px 9px; font-size: 13.5px; border-radius: 9px; }
+  .btn.cheio { width: 100%; }
+  a.btn { text-decoration: none; color: inherit; }
+  a.btn.prim { color: #fff; }
+  .btn[disabled] { opacity: .5; }
+  .icone-btn { width: 36px; height: 36px; border-radius: 10px; background: #f3f0ea; font-size: 16px; flex: none; }
+  .barra { height: 9px; background: #ebe5da; border-radius: 9px; overflow: hidden; flex: 1; min-width: 60px; }
+  .barra i { display: block; height: 100%; background: var(--verde); }
+  details summary { cursor: pointer; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  .tarefas-mini { margin: 8px 0 0; padding: 0; list-style: none; }
+  .tarefas-mini li { padding: 6px 0; border-top: 1px solid #f0ece5; display: flex; gap: 8px; font-size: 14.5px; }
+  .tarefas-mini li.nao { color: #8a3d00; }
+  .tarefas-mini .ok { width: 20px; text-align: center; flex: none; }
+  .batida { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; margin-top: 6px; }
+  .batida b { font-variant-numeric: tabular-nums; font-size: 16px; }
+  .foto-btn { background: #f3f0ea; border-radius: 8px; padding: 2px 8px; font-size: 13px; }
+  .alerta { border-left: 5px solid var(--laranja); }
+  .vazio { text-align: center; color: var(--suave); padding: 18px; }
+
+  /* formulários */
+  label.campo { display: block; margin-bottom: 12px; font-weight: 600; font-size: 14.5px; }
+  label.campo input, label.campo select, label.campo textarea, .inp { display: block; width: 100%; margin-top: 5px; padding: 10px 12px; border-radius: 11px; border: 1.5px solid var(--linha); background: #fff; font-weight: 400; font-size: 16px; }
+  label.campo textarea { min-height: 80px; resize: vertical; }
+  .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dias-sel { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .dias-sel button { width: 44px; height: 40px; border-radius: 10px; border: 1.5px solid var(--linha); background: #fff; font-weight: 700; font-size: 14px; }
+  .dias-sel button.sel { background: var(--verde); color: #fff; border-color: var(--verde); }
+  .opcoes-quando { display: grid; gap: 8px; margin: 6px 0 12px; }
+  .opcoes-quando label { display: flex; gap: 8px; align-items: center; background: #fff; border: 1.5px solid var(--linha); border-radius: 11px; padding: 9px 12px; font-weight: 600; }
+  .emojis { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 12px; }
+  .emojis button { width: 40px; height: 40px; border-radius: 10px; font-size: 22px; background: #fff; border: 1.5px solid var(--linha); }
+  .emojis button.sel { border-color: var(--verde); background: var(--verde-claro); }
+  .alternar { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1.5px solid var(--linha); border-radius: 11px; padding: 10px 12px; margin-bottom: 10px; font-weight: 600; }
+
+  /* tabela de ponto */
+  .resumo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .resumo .cartao { margin: 0; padding: 12px; }
+  .resumo .num { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .resumo .rot { font-size: 13px; color: var(--suave); }
+  .tabela-wrap { overflow-x: auto; background: #fff; border-radius: 16px; box-shadow: var(--sombra); }
+  table.ponto { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  table.ponto th { text-align: left; font-size: 12.5px; color: var(--suave); font-weight: 700; padding: 10px 8px; border-bottom: 1.5px solid var(--linha); white-space: nowrap; }
+  table.ponto td { padding: 9px 8px; border-bottom: 1px solid #f0ece5; white-space: nowrap; }
+  table.ponto tr.clic { cursor: pointer; }
+  table.ponto tr.clic:hover { background: #faf8f4; }
+  table.ponto tr.fds td { background: #fbfaf7; }
+  table.ponto tr.com-obs td { border-bottom: 0; padding-bottom: 3px; }
+  table.ponto tr.obs td { padding-top: 0; padding-bottom: 9px; white-space: normal; }
+  table.ponto tr.obs .chip { font-size: 12.5px; padding: 2px 8px; }
+  .pos { color: var(--verde-escuro); font-weight: 700; }
+  .neg { color: var(--vermelho); font-weight: 700; }
+
+  /* janela */
+  .modal { position: fixed; inset: 0; background: rgba(20,24,22,.5); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+  .modal .caixa { background: var(--fundo); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 22px 22px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .modal { align-items: center; } .modal .caixa { border-radius: 22px; } }
+  .caixa h2 { margin-top: 0; }
+  .fotos { display: flex; gap: 10px; flex-wrap: wrap; }
+  .fotos figure { margin: 0; width: 150px; }
+  .fotos img { width: 150px; border-radius: 12px; display: block; background: #ddd; min-height: 100px; }
+  .fotos figcaption { font-size: 13px; color: var(--suave); margin-top: 4px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1d2722; color: #fff; padding: 11px 16px; border-radius: 12px; z-index: 60; font-weight: 600; max-width: calc(100% - 28px); }
+  .toast.erro { background: var(--vermelho); }
+  .carregando { text-align: center; padding: 40px; color: var(--suave); }
+
+  /* impressão da folha */
+  #folha { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; font-size: 10.5pt; }
+    header, main, .faixa-demo, .modal, .toast, #login { display: none !important; }
+    #folha { display: block; }
+    #folha h1 { font-size: 15pt; margin: 0 0 6px; text-align: center; }
+    #folha .cab { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; font-size: 10pt; margin: 8px 0 10px; border: 1px solid #999; padding: 6px 8px; }
+    #folha table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+    #folha th, #folha td { border: 1px solid #999; padding: 3px 5px; text-align: center; }
+    #folha td.obs { text-align: left; }
+    #folha tr.fds td { background: #f2f2f2; }
+    #folha .tot { margin-top: 8px; font-size: 10pt; }
+    #folha .assin { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 46px; text-align: center; font-size: 10pt; }
+    #folha .assin div { border-top: 1px solid #000; padding-top: 4px; }
+    #folha .decl { margin-top: 14px; font-size: 9.5pt; }
+  }
+</style>
+</head>
+<body>
+<div id="faixa-demo" class="faixa-demo" hidden>🧪 Modo demonstração: dados de teste, só neste aparelho. Senha: 1234 · <a href="index.html" style="color:#fff;font-weight:700">Tela das funcionárias ›</a></div>
+
+<section id="login" class="login" hidden>
+  <div class="casa">🏠</div>
+  <h1>Casa de Luli, Guga e Nando</h1>
+  <p class="suave" style="margin:-12px 0 18px">Painel da família Lobo Coutinho</p>
+  <div class="cartao">
+    <label class="campo">Senha do painel<input type="password" id="senha" autocomplete="current-password"></label>
+    <button class="btn prim cheio" id="btn-login">Entrar</button>
+  </div>
+</section>
+
+<header id="cabecalho" hidden>
+  <div class="topo">
+    <h1>🏠 Casa de Luli, Guga e Nando<small id="hoje-txt"></small></h1>
+    <div class="acoes"><button id="btn-atualizar">↻ Atualizar</button></div>
+  </div>
+  <nav id="abas">
+    <button data-aba="hoje" class="ativa">Hoje</button>
+    <button data-aba="bebe">Bebê</button>
+    <button data-aba="ponto">Folha de ponto</button>
+    <button data-aba="rotina">Rotina</button>
+    <button data-aba="recados">Recados</button>
+    <button data-aba="compras">Compras e avisos</button>
+    <button data-aba="equipe">Equipe</button>
+    <button data-aba="ajustes">Ajustes</button>
+  </nav>
+</header>
+
+<main id="conteudo" hidden></main>
+<div id="modal" class="modal" hidden><div class="caixa" id="modal-caixa"></div></div>
+<div id="toast" class="toast" hidden></div>
+<div id="folha"></div>
+
+<script src="config.js"></script>
+<script src="logica.js"></script>
+<script src="api.js"></script>
+<script src="bebe-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var U = Logica.util;
+  var S = { senha: null, dados: null, aba: 'hoje', fotos: {}, folha: null, folhaPessoa: null, folhaMes: null, rotinaPessoa: 'p-belinha' };
+  var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var EMOJIS = ['🧹', '🧽', '🧼', '🪟', '🛏️', '🛋️', '🚿', '🚽', '🛁', '👕', '👔', '🧺', '👟', '📦', '🍳', '🥫', '🥪', '🍽️', '🧊', '🗑️', '🧸', '🧩', '🍼', '🐶', '🌿', '✨', '⭐', '📚', '🛒', '✅'];
+
+  /* ---------- utilidades ---------- */
+  function h(tag, props, filhos) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'value') el.value = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    (filhos || []).forEach(function (f) { if (f === null || f === undefined || f === false) return; el.appendChild(typeof f === 'string' ? document.createTextNode(f) : f); });
+    return el;
+  }
+  function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+  var tt;
+  function toast(msg, erro) { var t = $('toast'); t.textContent = msg; t.className = 'toast' + (erro ? ' erro' : ''); t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, erro ? 5500 : 2800); }
+  function horas(m) { if (m === null || m === undefined) return '-'; m = Math.round(m); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+  function saldo(m) { if (!m) return ''; return (m > 0 ? '+' : '−') + horas(Math.abs(m)); }
+  function cpfFmt(c) { c = String(c || '').replace(/\D/g, ''); if (c.length !== 11) return c || '-'; return c.slice(0, 3) + '.' + c.slice(3, 6) + '.' + c.slice(6, 9) + '-' + c.slice(9); }
+  function dataBr(s) { if (!s) return ''; var p = s.split('-'); return p[2] + '/' + p[1]; }
+  function dataLonga(s) { var p = s.split('-'); return +p[2] + ' de ' + MESES[+p[1] - 1]; }
+  function nomeDe(id) { var p = (S.dados.equipe || []).filter(function (x) { return x.id === id; })[0]; return p ? p.nome : (id === 'TODAS' ? 'Todas' : '-'); }
+  function ativas() { return (S.dados.equipe || []).filter(function (p) { return p.ativa === 'SIM'; }); }
+  function chamar(acao, dados) {
+    dados = Object.assign({ senha: S.senha }, dados || {});
+    return Api.chamar(acao, dados).then(function (r) {
+      if (r.senhaErrada) { sair(); toast('Senha incorreta.', true); }
+      return r;
+    });
+  }
+  function diasTexto(lst) { var a = String(lst || '').split(',').filter(Boolean); if (!a.length) return '-'; return a.map(function (d) { return DIAS[+d]; }).join(', '); }
+
+  /* ---------- status ---------- */
+  var STATUS = {
+    TRABALHANDO: ['🟢 Trabalhando', 'c-verde'], TRABALHOU: ['✔ Trabalhou', 'c-cinza'], AGUARDANDO: ['⏳ Ainda não chegou', 'c-amarelo'],
+    FALTA: ['✖ Falta', 'c-vermelho'], FOLGA: ['Folga', 'c-cinza'], SEM_SAIDA: ['⚠ Sem saída', 'c-laranja'],
+    FERIAS: ['🌴 Férias', 'c-azul'], ATESTADO: ['🩺 Atestado', 'c-azul']
+  };
+  function chipStatus(d) {
+    if (d.status === 'AGUARDANDO' && d.atrasadaAgora) return h('span', { class: 'chip c-vermelho', text: '⏰ Atrasada' });
+    var s = STATUS[d.status] || [d.status, 'c-cinza'];
+    return h('span', { class: 'chip ' + s[1], text: s[0] });
+  }
+  function textoLocal(b) {
+    if (!b) return null;
+    if (b.manual) return h('span', { class: 'chip c-cinza', text: '✍ manual' });
+    if (b.local === 'casa') return h('span', { class: 'chip c-verde', text: '📍 em casa' });
+    if (b.local === 'fora') return h('span', { class: 'chip c-vermelho', text: '📍 fora (' + (b.distancia >= 1000 ? (b.distancia / 1000).toFixed(1).replace('.', ',') + ' km' : b.distancia + ' m') + ')' });
+    if (b.local === 'sem_casa') return h('span', { class: 'chip c-cinza', text: '📍 sem endereço da casa' });
+    return h('span', { class: 'chip c-cinza', text: '📍 sem localização' });
+  }
+
+  /* ---------- janela ---------- */
+  function abrirModal(filhos) { var c = limpar($('modal-caixa')); filhos.forEach(function (f) { if (f) c.appendChild(f); }); $('modal').hidden = false; c.scrollTop = 0; }
+  function fecharModal() { $('modal').hidden = true; }
+  $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) fecharModal(); });
+
+  function verFoto(id, titulo) {
+    var img = h('img', { alt: 'Foto', style: 'width:100%;border-radius:14px;min-height:200px;background:#ddd' });
+    abrirModal([h('h2', { text: titulo || 'Foto' }), img, h('div', { style: 'height:12px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Fechar'])]);
+    carregarFoto(id, img);
+  }
+  function carregarFoto(id, img) {
+    if (!id) return;
+    if (S.fotos[id]) { img.src = S.fotos[id]; return; }
+    chamar('admin_foto', { id: id }).then(function (r) { if (r.ok && r.foto) { S.fotos[id] = r.foto; img.src = r.foto; } });
+  }
+
+  /* ---------- carregamento ---------- */
+  function carregar(silencioso) {
+    if (!silencioso) limpar($('conteudo')).appendChild(h('div', { class: 'carregando', text: 'Carregando...' }));
+    return chamar('admin_resumo').then(function (r) {
+      if (!r.ok) { if (!r.senhaErrada) toast(r.erro, true); return; }
+      S.dados = r;
+      $('hoje-txt').textContent = r.resumo.diaNome + ', ' + dataLonga(r.resumo.hoje) + ' · ' + r.resumo.hora;
+      var novas = r.compras.filter(function (c) { return c.status !== 'COMPRADO'; }).length + r.ocorrencias.filter(function (o) { return o.status !== 'RESOLVIDA'; }).length;
+      var bt = document.querySelector('nav button[data-aba="compras"]');
+      limpar(bt).appendChild(document.createTextNode('Compras e avisos'));
+      if (novas) bt.appendChild(h('span', { class: 'contador', text: String(novas) }));
+      desenhar();
+    });
+  }
+  function desenhar() {
+    var c = limpar($('conteudo'));
+    Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) { b.classList.toggle('ativa', b.getAttribute('data-aba') === S.aba); });
+    ({ hoje: abaHoje, bebe: abaBebe, ponto: abaPonto, rotina: abaRotina, recados: abaRecados, compras: abaCompras, equipe: abaEquipe, ajustes: abaAjustes })[S.aba](c);
+  }
+
+  /* ---------- HOJE ---------- */
+  function abaHoje(c) {
+    var r = S.dados;
+    var abertas = r.compras.filter(function (x) { return x.status !== 'COMPRADO'; });
+    var novas = r.ocorrencias.filter(function (x) { return x.status !== 'RESOLVIDA'; });
+    if (abertas.length || novas.length) {
+      var al = h('div', { class: 'cartao alerta linha entre', onclick: function () { S.aba = 'compras'; desenhar(); }, style: 'cursor:pointer' }, [
+        h('div', null, [
+          novas.length ? h('div', { text: '⚠️ ' + novas.length + (novas.length > 1 ? ' avisos de problema' : ' aviso de problema') }) : null,
+          abertas.length ? h('div', { text: '🛒 ' + abertas.length + ' ' + (abertas.length > 1 ? 'itens' : 'item') + ' na lista de compras: ' + abertas.map(function (x) { return x.item; }).join(', ') }) : null
+        ]), h('span', { class: 'suave', text: 'ver ›' })]);
+      c.appendChild(al);
+    }
+    if (r.bebe) c.appendChild(cartaoBebeHoje(r.bebe));
+    var hojeRecados = r.recados.filter(function (x) { return x.data === r.resumo.hoje; });
+    if (hojeRecados.length) {
+      c.appendChild(h('div', { class: 'cartao', style: 'background:var(--amarelo)' }, hojeRecados.map(function (x) {
+        return h('div', { text: '📢 ' + (x.para === 'TODAS' ? '' : nomeDe(x.para) + ': ') + x.texto });
+      })));
+    }
+    var g = h('div', { class: 'grid' });
+    r.resumo.pessoas.forEach(function (d) { g.appendChild(cartaoPessoa(d)); });
+    if (!r.resumo.pessoas.length) g.appendChild(h('div', { class: 'vazio', text: 'Nenhuma funcionária ativa. Cadastre na aba Equipe.' }));
+    c.appendChild(g);
+  }
+
+  function cartaoPessoa(d) {
+    var p = d.pessoa;
+    var card = h('div', { class: 'cartao' });
+    card.appendChild(h('div', { class: 'linha entre' }, [h('div', null, [h('h3', { text: p.nome }), h('div', { class: 'suave peq', text: p.funcao + (p.entrada ? ' · ' + p.entrada + '–' + p.saida : '') })]), chipStatus(d)]));
+    d.batidas.forEach(function (b) {
+      if (b.entrada) card.appendChild(linhaBatida('Entrada', b.entrada, p.nome));
+      if (b.saida) card.appendChild(linhaBatida('Saída', b.saida, p.nome));
+    });
+    var extras = [];
+    if (d.atraso) extras.push(h('span', { class: 'chip c-vermelho', text: 'Atraso ' + d.atraso + ' min' }));
+    if (d.extra) extras.push(h('span', { class: 'chip c-verde', text: 'Extra ' + horas(d.extra) }));
+    if (d.menos) extras.push(h('span', { class: 'chip c-laranja', text: 'Saiu ' + horas(d.menos) + ' antes' }));
+    if (d.pernoite) extras.push(h('span', { class: 'chip c-azul', text: '🌙 Pernoite' }));
+    if (extras.length) card.appendChild(h('div', { class: 'linha', style: 'margin-top:8px' }, extras));
+    if (p.checklist && d.tarefas.length) card.appendChild(blocoTarefas(d.tarefas, d.previa));
+    return card;
+  }
+  function linhaBatida(rot, b, nome) {
+    return h('div', { class: 'batida' }, [
+      h('span', { class: 'suave', text: rot }), h('b', { text: b.hora }),
+      b.foto ? h('button', { class: 'foto-btn', onclick: function () { verFoto(b.foto, rot + ' de ' + nome + ' às ' + b.hora); } }, ['📷 selfie']) : null,
+      textoLocal(b),
+      b.pendentes ? h('span', { class: 'chip c-laranja', text: b.pendentes + ' pendente' + (b.pendentes > 1 ? 's' : '') }) : null
+    ]);
+  }
+  function blocoTarefas(tarefas, previa) {
+    var feitas = tarefas.filter(function (t) { return t.feito; }).length;
+    var det = h('details', { style: 'margin-top:10px' });
+    det.appendChild(h('summary', null, [h('div', { class: 'linha' }, [h('span', { text: '📋' }),
+      h('div', { class: 'barra' }, [h('i', { style: 'width:' + Math.round(feitas / tarefas.length * 100) + '%' })]),
+      h('b', { text: feitas + '/' + tarefas.length }), h('span', { class: 'suave peq', text: previa ? '(prévia) ▾' : '▾' })])]));
+    det.appendChild(h('ul', { class: 'tarefas-mini' }, tarefas.map(function (t) {
+      return h('li', { class: t.feito ? '' : 'nao' }, [h('span', { class: 'ok', text: t.feito ? '✅' : '⬜' }),
+        h('span', null, [t.emoji + ' ' + t.titulo, t.pendenteDe ? h('span', { class: 'chip c-laranja', style: 'margin-left:6px', text: 'de ' + t.pendenteDe }) : null,
+          t.feito && t.hora_feito ? h('span', { class: 'suave peq', text: ' · ' + t.hora_feito }) : null])]);
+    })));
+    return det;
+  }
+
+  /* ---------- BEBÊ ---------- */
+  function cartaoBebeHoje(b) {
+    var um = b.ultimaMamada, t = b.totais;
+    var card = h('div', { class: 'cartao', style: 'cursor:pointer;border-left:5px solid #1c6fb8', onclick: function () { S.aba = 'bebe'; desenhar(); } }, [
+      h('div', { class: 'linha entre' }, [h('h3', { text: '👶 ' + b.bebe.nome + (b.bebe.idade ? ' · ' + b.bebe.idade : '') }), h('span', { class: 'suave peq', text: 'ver ›' })]),
+      h('div', { class: 'linha', style: 'margin-top:8px' }, [
+        h('span', { class: 'chip ' + (um && um.haMin > b.bebe.intervalo * 60 ? 'c-laranja' : 'c-azul'), text: '🍼 ' + (um ? um.hora + ' (há ' + um.ha + ')' : 'sem mamadas') }),
+        h('span', { class: 'chip c-cinza', text: b.dormindo ? '😴 dormindo desde ' + b.dormindo.desde : '☀️ acordado' }),
+        h('span', { class: 'chip c-cinza', text: '🧷 ' + t.fraldas + ' fraldas em 24h' })
+      ])
+    ]);
+    b.alertas.forEach(function (a) { card.appendChild(h('div', { class: 'peq', style: 'color:var(--vermelho);font-weight:700;margin-top:6px', text: a.icone + ' ' + a.texto })); });
+    if (b.plantao) card.appendChild(h('div', { class: 'peq', style: 'margin-top:6px', text: '📋 ' + b.plantao.quem + ' (' + b.plantao.hora + '): ' + b.plantao.texto }));
+    return card;
+  }
+
+  function abaBebe(c) {
+    var b = S.dados.bebe;
+    if (!b) { c.appendChild(h('div', { class: 'vazio', text: 'O diário do bebê aparece quando alguém da equipe tem "Registra o bebê" ativado (aba Equipe).' })); return; }
+    var base = location.href.replace(/painel\.html.*$/, '');
+    c.appendChild(h('div', { class: 'linha entre', style: 'margin-bottom:10px' }, [
+      h('h2', { style: 'margin:0', text: '👶 ' + b.bebe.nome + (b.bebe.idade ? ' · ' + b.bebe.idade : '') }),
+      h('div', { class: 'linha' }, [
+        h('a', { class: 'btn prim', href: 'bebe.html', text: '📱 Registrar' }),
+        h('button', { class: 'btn', onclick: function () {
+          var txt = '👶 ' + b.bebe.nome + (b.bebe.idade ? ' (' + b.bebe.idade + ')' : '') + ', últimas 24h: ' + BebeUI.resumoTexto(b.totais) + '.';
+          if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('Resumo copiado.'); }, function () { toast(txt); }); else toast(txt);
+        } }, ['📋 Copiar resumo'])
+      ])
+    ]));
+    b.alertas.forEach(function (a) { c.appendChild(h('div', { class: 'cartao', style: 'background:var(--vermelho-claro);color:var(--vermelho);font-weight:700;padding:10px 14px', text: a.icone + ' ' + a.texto })); });
+    if (b.plantao) c.appendChild(h('div', { class: 'cartao', style: 'background:var(--amarelo)' }, [h('b', { text: '📋 Passagem de plantão · ' + b.plantao.quem + ' · ' + b.plantao.hora }), h('div', { text: b.plantao.texto })]));
+    var um = b.ultimaMamada, t = b.totais;
+    function tile(num, rot, cls) { return h('div', { class: 'cartao' }, [h('div', { class: 'num ' + (cls || ''), text: num }), h('div', { class: 'rot', text: rot })]); }
+    var pend = b.remedios.filter(function (r) { return !r.dado; });
+    c.appendChild(h('div', { class: 'resumo' }, [
+      tile(um ? um.hora : '-', um ? 'última mamada, há ' + um.ha + ' (próxima ~' + um.proxima + ')' : 'sem mamadas', um && um.haMin > b.bebe.intervalo * 60 ? 'neg' : ''),
+      tile(b.dormindo ? 'Dormindo' : 'Acordado', b.dormindo ? 'desde ' + b.dormindo.desde + ' (' + b.dormindo.ha + ')' : 'agora'),
+      tile(String(t.mamadas), 'mamadas em 24h (' + t.peito + ' peito, ' + t.mamadeiras + ' mamadeira' + (t.mamadeiras === 1 ? '' : 's') + ')'),
+      tile(Math.round(t.ml) + ' ml', 'de mamadeira em 24h'),
+      tile(String(t.fraldas), 'fraldas em 24h (' + t.xixi + ' xixi, ' + t.coco + ' cocô)'),
+      tile(BebeUI.durTxt(t.sonoMin), 'de sono em 24h'),
+      tile(b.remedios.length ? (b.remedios.length - pend.length) + '/' + b.remedios.length : '-', 'remédios de hoje', b.remedios.some(function (r) { return r.atrasado; }) ? 'neg' : ''),
+      t.tempMax !== null ? tile(String(t.tempMax.toFixed(1)).replace('.', ',') + ' °C', 'temperatura máxima', t.tempMax >= b.bebe.febre ? 'neg' : '') : null
+    ]));
+
+    var hist = h('div', { id: 'bebe-hist' }, [h('div', { class: 'carregando', text: 'Carregando o histórico...' })]);
+    c.appendChild(hist);
+
+    // linha do tempo 24h
+    c.appendChild(h('h2', { text: '🕒 Últimas 24 horas' }));
+    var lt = h('div', { class: 'cartao', style: 'padding:4px 12px' });
+    if (!b.eventos.length) lt.appendChild(h('div', { class: 'vazio', text: 'Nada registrado.' }));
+    b.eventos.forEach(function (ev, i) { lt.appendChild(linhaEventoBebe(ev, i)); });
+    c.appendChild(lt);
+
+    chamar('admin_bebe_hist', { dias: 14 }).then(function (r) {
+      if (!r.ok) { toast(r.erro, true); return; }
+      S.bebeHist = r; desenharHistBebe(hist, r);
+    });
+  }
+
+  function linhaEventoBebe(ev, i) {
+    return h('div', { class: 'linha', style: 'padding:8px 0;flex-wrap:nowrap;' + (i ? 'border-top:1px solid #f0ece5;' : '') + (ev.alerta ? 'background:var(--vermelho-claro);border-radius:8px;padding-left:6px' : '') }, [
+      h('b', { style: 'width:46px;flex:none;font-variant-numeric:tabular-nums', text: ev.hora }),
+      h('span', { style: 'font-size:20px;width:28px;text-align:center;flex:none', text: ev.icone }),
+      h('div', { style: 'flex:1;min-width:0' }, [h('b', { text: ev.titulo }), ev.detalhe ? h('div', { class: 'suave peq', text: ev.detalhe }) : null,
+        h('div', { class: 'suave peq', text: (ev.data !== S.dados.resumo.hoje ? ev.dataBr + ' · ' : '') + ev.quem })]),
+      ev.foto ? h('button', { class: 'icone-btn', title: 'Foto', onclick: function () { verFoto(ev.foto, ev.titulo); } }, ['📷']) : null,
+      h('button', { class: 'icone-btn', title: 'Apagar', onclick: function () {
+        if (!confirm('Apagar este registro (' + ev.hora + ' ' + ev.titulo + ')?')) return;
+        chamar('bebe_apagar', { quem: 'Família', id: ev.id }).then(function (r) { if (!r.ok) return toast(r.erro, true); toast('Apagado.'); fecharModal(); carregar(true); });
+      } }, ['🗑️'])
+    ]);
+  }
+
+  function barra(valor, max, texto) {
+    var pct = max ? Math.round(valor / max * 100) : 0;
+    return h('div', { style: 'display:flex;align-items:center;gap:6px;min-width:96px', title: texto }, [
+      h('div', { class: 'barra', style: 'height:8px' }, [h('i', { style: 'width:' + pct + '%;background:#1c6fb8' })]),
+      h('span', { style: 'min-width:38px;text-align:right', text: texto })]);
+  }
+
+  function desenharHistBebe(alvo, r) {
+    while (alvo.firstChild) alvo.removeChild(alvo.firstChild);
+    var dias = r.dias.filter(function (d, i) { return i === 0 || d.mamadas || d.fraldas || d.sonoMin; });
+    alvo.appendChild(h('h2', { text: '📅 Últimos ' + r.dias.length + ' dias' }));
+    if (!dias.length) alvo.appendChild(h('div', { class: 'vazio', text: 'Sem registros ainda.' }));
+    else {
+      var mx = { mam: 0, ml: 0, fr: 0, so: 0 };
+      dias.forEach(function (d) { mx.mam = Math.max(mx.mam, d.mamadas); mx.ml = Math.max(mx.ml, d.ml); mx.fr = Math.max(mx.fr, d.fraldas); mx.so = Math.max(mx.so, d.sonoMin); });
+      var tb = h('tbody');
+      dias.forEach(function (d, i) {
+        tb.appendChild(h('tr', { class: 'clic', onclick: function () { detalheDiaBebe(d); } }, [
+          h('td', null, [h('b', { text: d.dataBr }), ' ', h('span', { class: 'suave', text: i === 0 ? 'hoje' : d.diaCurto })]),
+          h('td', null, [barra(d.mamadas, mx.mam, String(d.mamadas))]),
+          h('td', null, [barra(d.ml, mx.ml, Math.round(d.ml) + ' ml')]),
+          h('td', null, [barra(d.fraldas, mx.fr, d.fraldas + ' (' + d.coco + '💩)')]),
+          h('td', null, [barra(d.sonoMin, mx.so, BebeUI.durTxt(d.sonoMin))]),
+          h('td', { text: d.tempMax !== null ? String(d.tempMax.toFixed(1)).replace('.', ',') + '°' : '' })
+        ]));
+      });
+      alvo.appendChild(h('div', { class: 'tabela-wrap' }, [h('table', { class: 'ponto' }, [
+        h('thead', null, [h('tr', null, ['Dia', 'Mamadas', 'Mamadeira', 'Fraldas', 'Sono', 'Temp.'].map(function (x) { return h('th', { text: x }); }))]), tb])]));
+      alvo.appendChild(h('p', { class: 'suave peq', text: 'Dia de 0h a 24h (o de hoje ainda está em andamento). Toque num dia para ver tudo o que foi registrado.' }));
+    }
+
+    // peso e medidas
+    alvo.appendChild(h('h2', { text: '⚖️ Peso e medidas' }));
+    var md = r.medidas.filter(function (m) { return m.peso !== null || m.altura !== null || m.cabeca !== null; });
+    if (!md.length) alvo.appendChild(h('div', { class: 'vazio', text: 'Nenhuma pesagem registrada. Use "Peso" no registro do bebê.' }));
+    else {
+      var pesos = md.filter(function (m) { return m.peso !== null; });
+      if (pesos.length >= 2) alvo.appendChild(h('div', { class: 'cartao' }, [graficoPeso(pesos)]));
+      var tb2 = h('tbody'); var ant = null;
+      md.slice().reverse().forEach(function (m, i, arr) {
+        var anterior = arr.slice(i + 1).filter(function (x) { return x.peso !== null; })[0];
+        var dif = m.peso !== null && anterior ? Math.round((m.peso - anterior.peso) * 1000) : null;
+        tb2.appendChild(h('tr', null, [h('td', { text: m.dataBr }), h('td', { text: m.peso !== null ? String(m.peso.toFixed(3)).replace('.', ',') + ' kg' : '' }),
+          h('td', null, [dif !== null ? h('span', { class: dif >= 0 ? 'pos' : 'neg', text: (dif >= 0 ? '+' : '−') + Math.abs(dif) + ' g' }) : '']),
+          h('td', { text: m.altura !== null ? String(m.altura).replace('.', ',') + ' cm' : '' }), h('td', { text: m.cabeca !== null ? String(m.cabeca).replace('.', ',') + ' cm' : '' })]));
+      });
+      alvo.appendChild(h('div', { class: 'tabela-wrap' }, [h('table', { class: 'ponto' }, [h('thead', null, [h('tr', null, ['Data', 'Peso', 'Variação', 'Altura', 'Cabeça'].map(function (x) { return h('th', { text: x }); }))]), tb2])]));
+    }
+
+    // remédios programados
+    alvo.appendChild(h('div', { class: 'linha entre' }, [h('h2', { text: '💊 Remédios e vitaminas programados' }), h('button', { class: 'btn mini prim', onclick: function () { formRemedio({}); } }, ['➕ Novo'])]));
+    var rc = h('div', { class: 'cartao', style: 'padding:4px 12px' });
+    if (!r.remedios.length) rc.appendChild(h('div', { class: 'vazio', text: 'Nenhum. Cadastre o que o pediatra receitou (nome, dose e horários) e a enfermeira marca "dei" na hora.' }));
+    r.remedios.forEach(function (m, i) {
+      rc.appendChild(h('div', { class: 'linha', style: 'padding:9px 0;flex-wrap:nowrap;' + (i ? 'border-top:1px solid #f0ece5;' : '') + (m.ativo === 'SIM' ? '' : 'opacity:.55') }, [
+        h('span', { style: 'font-size:22px', text: '💊' }),
+        h('div', { style: 'flex:1;min-width:0' }, [h('b', { text: m.nome }), h('div', { class: 'suave peq', text: [m.dose, 'às ' + m.horarios.split(',').join(', '),
+          m.inicio || m.fim ? 'de ' + (m.inicio ? dataBr(m.inicio) : 'agora') + (m.fim ? ' até ' + dataBr(m.fim) : '') : '', m.ativo === 'SIM' ? '' : 'pausado'].filter(Boolean).join(' · ') })]),
+        h('button', { class: 'icone-btn', onclick: function () { formRemedio(m); } }, ['✏️']),
+        h('button', { class: 'icone-btn', onclick: function () { if (confirm('Apagar ' + m.nome + '?')) chamar('admin_apagar', { tabela: 'RemediosBebe', id: m.id }).then(function () { toast('Apagado.'); carregar(true); }); } }, ['🗑️'])
+      ]));
+    });
+    alvo.appendChild(rc);
+
+    // alimentos já oferecidos
+    if (r.alimentos && r.alimentos.length) {
+      alvo.appendChild(h('h2', { text: '🥄 Alimentos já oferecidos' }));
+      alvo.appendChild(h('div', { class: 'cartao' }, [h('div', { class: 'linha' }, r.alimentos.map(function (a) {
+        var cls = a.ultimaAceitacao === 'Recusou' ? 'c-laranja' : a.ultimaAceitacao === 'Tudo' ? 'c-verde' : 'c-cinza';
+        return h('span', { class: 'chip ' + cls, title: (a.categoria ? a.categoria + ' · ' : '') + 'desde ' + a.desdeBr + (a.ultimaAceitacao ? ' · última vez: ' + a.ultimaAceitacao.toLowerCase() : ''),
+          text: a.nome + ' · ' + a.vezes + 'x · desde ' + a.desdeBr });
+      })), h('p', { class: 'suave peq', style: 'margin:8px 0 0', text: 'Verde: comeu tudo na última vez. Laranja: recusou na última vez.' })]));
+    }
+
+    // vacinas e consultas
+    if (r.saude.length) {
+      alvo.appendChild(h('h2', { text: '💉 Vacinas e consultas' }));
+      var sc = h('div', { class: 'cartao', style: 'padding:4px 12px' });
+      r.saude.forEach(function (ev, i) { sc.appendChild(h('div', { style: 'padding:8px 0;' + (i ? 'border-top:1px solid #f0ece5' : '') }, [h('b', { text: ev.icone + ' ' + ev.dataBr + ' · ' + ev.titulo }), ev.detalhe ? h('div', { class: 'suave peq', text: ev.detalhe }) : null])); });
+      alvo.appendChild(sc);
+    }
+
+    // configuração
+    var cfg = S.dados.config;
+    var inNome = h('input', { type: 'text', value: cfg.bebe_nome || '' }), inNasc = h('input', { type: 'date', value: cfg.bebe_nascimento || '' });
+    var inInt = h('input', { type: 'number', step: '0.5', min: '1', max: '8', value: cfg.intervalo_mamada_h || '3' });
+    var inFeb = h('input', { type: 'number', step: '0.1', min: '37', max: '39', value: cfg.febre_c || '37.8' });
+    alvo.appendChild(h('h2', { text: '⚙️ Dados do bebê' }));
+    alvo.appendChild(h('div', { class: 'cartao' }, [
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Nome', inNome]), h('label', { class: 'campo' }, ['Nascimento', inNasc])]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Intervalo entre mamadas (horas)', inInt]), h('label', { class: 'campo' }, ['Alerta de temperatura a partir de (°C)', inFeb])]),
+      h('p', { class: 'suave peq', text: 'O intervalo serve para mostrar a previsão da próxima mamada e avisar quando passar do horário. Ajustem os dois valores conforme a orientação do pediatra.' }),
+      h('button', { class: 'btn prim', onclick: function () {
+        var sv = function (k, v) { return chamar('admin_salvar', { tabela: 'Config', registro: { chave: k, valor: String(v) } }); };
+        Promise.all([sv('bebe_nome', inNome.value.trim() || 'Bebê'), sv('bebe_nascimento', inNasc.value), sv('intervalo_mamada_h', inInt.value || '3'), sv('febre_c', inFeb.value || '37.8')])
+          .then(function () { toast('Salvo.'); carregar(true); });
+      } }, ['Salvar'])
+    ]));
+  }
+
+  function graficoPeso(pesos) {
+    var mainW = (document.querySelector('main') || {}).clientWidth || 380;
+    var W = Math.max(300, Math.min(900, mainW - 60)), H = 190, pl = 44, pr = 14, pt = 18, pb = 26;
+    function dia(s) { var p = s.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000; }
+    var x0 = dia(pesos[0].data), x1 = dia(pesos[pesos.length - 1].data); if (x1 === x0) x1 = x0 + 1;
+    var vs = pesos.map(function (p) { return p.peso; }); var y0 = Math.min.apply(null, vs), y1 = Math.max.apply(null, vs);
+    var pad = Math.max(0.1, (y1 - y0) * 0.15); y0 -= pad; y1 += pad;
+    var X = function (d) { return pl + (dia(d) - x0) / (x1 - x0) * (W - pl - pr); };
+    var Y = function (v) { return pt + (1 - (v - y0) / (y1 - y0)) * (H - pt - pb); };
+    var ns = 'http://www.w3.org/2000/svg';
+    function el(tag, at, txt) { var e = document.createElementNS(ns, tag); Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); }); if (txt !== undefined) e.textContent = txt; return e; }
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': 'Evolução do peso' });
+    [y0 + pad, y1 - pad].forEach(function (v) {
+      svg.appendChild(el('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: '#e3ddd3', 'stroke-width': 1 }));
+      svg.appendChild(el('text', { x: pl - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#66706b' }, String(v.toFixed(2)).replace('.', ',')));
+    });
+    svg.appendChild(el('text', { x: pl, y: H - 6, 'font-size': 12, fill: '#66706b' }, pesos[0].dataBr));
+    svg.appendChild(el('text', { x: W - pr, y: H - 6, 'text-anchor': 'end', 'font-size': 12, fill: '#66706b' }, pesos[pesos.length - 1].dataBr));
+    svg.appendChild(el('polyline', { points: pesos.map(function (p) { return X(p.data) + ',' + Y(p.peso); }).join(' '), fill: 'none', stroke: '#1c6fb8', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    pesos.forEach(function (p) {
+      var g = el('g', {});
+      g.appendChild(el('circle', { cx: X(p.data), cy: Y(p.peso), r: 12, fill: 'transparent' }));
+      g.appendChild(el('circle', { cx: X(p.data), cy: Y(p.peso), r: 4.5, fill: '#1c6fb8', stroke: '#fff', 'stroke-width': 2 }));
+      g.appendChild(el('title', {}, p.dataBr + ': ' + String(p.peso.toFixed(3)).replace('.', ',') + ' kg'));
+      svg.appendChild(g);
+    });
+    var u = pesos[pesos.length - 1];
+    svg.appendChild(el('text', { x: X(u.data) - 8, y: Y(u.peso) - 10, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#1d2722' }, String(u.peso.toFixed(3)).replace('.', ',') + ' kg'));
+    return h('div', null, [h('div', { class: 'suave peq', style: 'margin-bottom:4px', text: 'Peso (kg)' }), svg]);
+  }
+
+  function detalheDiaBebe(d) {
+    abrirModal([h('h2', { text: '👶 ' + d.diaCurto + ' ' + d.dataBr }), h('div', { class: 'carregando', text: 'Carregando...' })]);
+    chamar('admin_bebe_hist', { dias: 1, data: d.data }).then(function (r) {
+      if (!r.ok) return toast(r.erro, true);
+      var itens = [h('h2', { text: '👶 ' + d.diaCurto + ' ' + d.dataBr }), h('div', { class: 'cartao', style: 'background:var(--azul-claro);color:#174a7c', text: BebeUI.resumoTexto(d) })];
+      var cx = h('div', { class: 'cartao', style: 'padding:4px 12px' });
+      r.eventosDoDia.forEach(function (ev, i) { cx.appendChild(linhaEventoBebe(ev, i)); });
+      if (!r.eventosDoDia.length) cx.appendChild(h('div', { class: 'vazio', text: 'Nada registrado.' }));
+      itens.push(cx, h('button', { class: 'btn cheio', onclick: fecharModal }, ['Fechar']));
+      abrirModal(itens);
+    });
+  }
+
+  function formRemedio(m) {
+    var inNome = h('input', { type: 'text', value: m.nome || '', maxlength: '60', placeholder: 'Ex.: Vitamina D' });
+    var inDose = h('input', { type: 'text', value: m.dose || '', maxlength: '80', placeholder: 'Como está na receita' });
+    var inHor = h('input', { type: 'text', value: m.horarios ? m.horarios.split(',').join(', ') : '', placeholder: 'Ex.: 09:00, 21:00' });
+    var inIni = h('input', { type: 'date', value: m.inicio || '' }), inFim = h('input', { type: 'date', value: m.fim || '' });
+    var inObs = h('input', { type: 'text', value: m.obs || '', maxlength: '120', placeholder: 'Ex.: dar antes da mamada' });
+    var ativo = alternador('Ativo', m.id ? m.ativo === 'SIM' : true);
+    abrirModal([
+      h('h2', { text: m.id ? '✏️ ' + m.nome : '➕ Remédio ou vitamina' }),
+      h('label', { class: 'campo' }, ['Nome', inNome]), h('label', { class: 'campo' }, ['Dose', inDose]),
+      h('label', { class: 'campo' }, ['Horários (separe por vírgula)', inHor]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Começa em (opcional)', inIni]), h('label', { class: 'campo' }, ['Termina em (opcional)', inFim])]),
+      h('label', { class: 'campo' }, ['Observação', inObs]), ativo.el,
+      h('p', { class: 'suave peq', text: 'Copie nome, dose e horários exatamente da receita do pediatra.' }),
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (!inNome.value.trim()) return toast('Informe o nome.', true);
+        chamar('admin_salvar', { tabela: 'RemediosBebe', registro: { id: m.id, nome: inNome.value.trim(), dose: inDose.value.trim(), horarios: inHor.value, inicio: inIni.value, fim: inFim.value, obs: inObs.value.trim(), ativo: ativo.valor() } })
+          .then(function (r) { if (!r.ok) return toast(r.erro, true); fecharModal(); toast('Salvo.'); carregar(true); });
+      } }, ['Salvar']),
+      h('div', { style: 'height:8px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Cancelar'])
+    ]);
+  }
+
+  /* ---------- FOLHA DE PONTO ---------- */
+  function abaPonto(c) {
+    var pessoas = S.dados.equipe;
+    if (!S.folhaPessoa) S.folhaPessoa = (ativas()[0] || pessoas[0] || {}).id;
+    if (!S.folhaMes) S.folhaMes = S.dados.resumo.hoje.slice(0, 7);
+    var selP = h('select', { class: 'inp', onchange: function () { S.folhaPessoa = this.value; buscarFolha(); } },
+      pessoas.map(function (p) { return h('option', { value: p.id, text: p.nome + (p.ativa === 'SIM' ? '' : ' (inativa)') }); }));
+    selP.value = S.folhaPessoa;
+    var selM = h('input', { type: 'month', class: 'inp', value: S.folhaMes, onchange: function () { if (this.value) { S.folhaMes = this.value; buscarFolha(); } } });
+    c.appendChild(h('div', { class: 'dois', style: 'margin-bottom:12px' }, [selP, selM]));
+    c.appendChild(h('div', { class: 'linha', style: 'margin-bottom:14px' }, [
+      h('button', { class: 'btn', onclick: function () { formPontoManual(); } }, ['➕ Lançar ponto']),
+      h('button', { class: 'btn', onclick: function () { formAusencia({ funcionaria: S.folhaPessoa }); } }, ['🌴 Falta, folga ou férias']),
+      h('button', { class: 'btn prim', onclick: imprimirFolha }, ['🖨️ Folha para assinar'])
+    ]));
+    c.appendChild(h('div', { id: 'area-folha' }, [h('div', { class: 'carregando', text: 'Carregando a folha...' })]));
+    buscarFolha();
+  }
+  function buscarFolha() {
+    var alvo = $('area-folha'); if (alvo) limpar(alvo).appendChild(h('div', { class: 'carregando', text: 'Carregando a folha...' }));
+    return chamar('admin_mes', { funcionaria: S.folhaPessoa, mes: S.folhaMes }).then(function (r) {
+      if (!r.ok) { toast(r.erro, true); return; }
+      S.folha = r; desenharFolha();
+    });
+  }
+  function desenharFolha() {
+    var alvo = $('area-folha'); if (!alvo || !S.folha) return; limpar(alvo);
+    var f = S.folha, t = f.totais;
+    function tile(num, rot, cls) { return h('div', { class: 'cartao' }, [h('div', { class: 'num ' + (cls || ''), text: num }), h('div', { class: 'rot', text: rot })]); }
+    alvo.appendChild(h('div', { class: 'resumo' }, [
+      tile(String(t.diasTrab), 'dias trabalhados'),
+      tile(horas(t.trabalhado), 'horas trabalhadas'),
+      tile(t.extra ? '+' + horas(t.extra) : '0h', 'horas extras', t.extra ? 'pos' : ''),
+      tile(t.atrasos ? t.atrasos + 'x' : '0', 'atrasos' + (t.atraso ? ' (' + horas(t.atraso) + ')' : ''), t.atrasos ? 'neg' : ''),
+      tile(String(t.faltas), 'faltas', t.faltas ? 'neg' : ''),
+      tile(String(t.pernoites), 'pernoites'),
+      t.tarefasTotal ? tile(Math.round(t.tarefasFeitas / t.tarefasTotal * 100) + '%', 'tarefas feitas (' + t.tarefasFeitas + '/' + t.tarefasTotal + ')') : null,
+      t.semSaida ? tile(String(t.semSaida), 'dias sem saída', 'neg') : null,
+      t.fora ? tile(String(t.fora), 'pontos fora de casa', 'neg') : null
+    ]));
+    if (!f.pessoa.entrada || !f.pessoa.saida) alvo.appendChild(h('div', { class: 'cartao alerta peq', text: 'Sem horário combinado no cadastro: atrasos e extras não são calculados. Ajuste na aba Equipe.' }));
+    var tb = h('tbody');
+    f.dias.slice().reverse().forEach(function (d) {
+      var ent = d.batidas.map(function (b) { return b.entrada ? b.entrada.hora : '?'; }).join(' / ');
+      var sai = d.batidas.map(function (b) { return b.saida ? b.saida.hora : (d.status === 'TRABALHANDO' ? '…' : '?'); }).join(' / ');
+      var s = d.extra ? h('span', { class: 'pos', text: saldo(d.extra) }) : d.menos ? h('span', { class: 'neg', text: saldo(-d.menos) }) : '';
+      var obs = [];
+      if (d.status !== 'TRABALHOU' && d.status !== 'FOLGA' || !d.batidas.length) obs.push(chipStatus(d));
+      if (d.atraso) obs.push(h('span', { class: 'chip c-vermelho', text: 'atraso ' + d.atraso + 'min' }));
+      if (d.pernoite) obs.push(h('span', { class: 'chip c-azul', text: '🌙' }));
+      if (d.foraDeCasa) obs.push(h('span', { class: 'chip c-vermelho', text: '📍fora' }));
+      if (d.batidas.some(function (b) { return (b.entrada && b.entrada.manual) || (b.saida && b.saida.manual); })) obs.push(h('span', { class: 'chip c-cinza', text: '✍' }));
+      if (d.tarefas.length) obs.push(h('span', { class: 'chip ' + (d.tarefasFeitas === d.tarefas.length ? 'c-verde' : 'c-laranja'), text: '📋 ' + d.tarefasFeitas + '/' + d.tarefas.length }));
+      var cls = 'clic' + (d.diaSemana === 0 || d.diaSemana === 6 ? ' fds' : '');
+      var abrir = function () { detalheDia(d); };
+      tb.appendChild(h('tr', { class: cls + (obs.length ? ' com-obs' : ''), onclick: abrir }, [
+        h('td', null, [h('b', { text: d.dataBr }), ' ', h('span', { class: 'suave', text: d.diaCurto })]),
+        h('td', { text: d.batidas.length ? ent : '' }), h('td', { text: d.batidas.length ? sai : '' }),
+        h('td', { text: d.trabalhado !== null && d.status !== 'TRABALHANDO' ? horas(d.trabalhado) : '' }),
+        h('td', null, [s])
+      ]));
+      if (obs.length) tb.appendChild(h('tr', { class: cls + ' obs', onclick: abrir }, [h('td', { colspan: '5' }, [h('div', { class: 'linha' }, obs)])]));
+    });
+    alvo.appendChild(h('div', { class: 'tabela-wrap' }, [h('table', { class: 'ponto' }, [
+      h('thead', null, [h('tr', null, ['Dia', 'Entrada', 'Saída', 'Horas', 'Saldo'].map(function (x) { return h('th', { text: x }); }))]), tb])]));
+    if (!f.dias.length) alvo.appendChild(h('div', { class: 'vazio', text: 'Nada registrado neste mês.' }));
+    alvo.appendChild(h('p', { class: 'suave peq', text: 'Toque num dia para ver selfies, localização e tarefas. Saldo: diferença entre as horas trabalhadas e o horário combinado (tolerância de ' + (S.dados.config.tolerancia_min || 10) + ' min).' }));
+  }
+
+  function detalheDia(d) {
+    var p = S.folha.pessoa;
+    var itens = [h('h2', { text: p.nome + ' · ' + d.diaCurto + ' ' + d.dataBr }), h('div', { class: 'linha', style: 'margin-bottom:10px' }, [chipStatus(d)])];
+    var fotos = h('div', { class: 'fotos' });
+    d.batidas.forEach(function (b) {
+      [['Entrada', b.entrada], ['Saída', b.saida]].forEach(function (par) {
+        var bt = par[1]; if (!bt) return;
+        var img = h('img', { alt: par[0] });
+        var fig = h('figure', null, [bt.foto ? img : h('div', { class: 'suave peq', style: 'width:150px;height:100px;display:flex;align-items:center;justify-content:center;background:#ece8e0;border-radius:12px', text: bt.manual ? 'Lançado à mão' : 'Sem foto' }),
+          h('figcaption', null, [h('b', { text: par[0] + ' ' + bt.hora }), h('br'), textoLocal(bt),
+            bt.lat ? h('a', { href: 'https://maps.google.com/?q=' + encodeURIComponent(bt.lat + ',' + bt.lng), target: '_blank', rel: 'noopener', text: ' ver no mapa' }) : null,
+            bt.obs ? h('div', { text: bt.obs }) : null,
+            h('button', { class: 'btn mini perigo', style: 'margin-top:4px', onclick: function () { apagarBatida(bt); } }, ['Apagar'])])]);
+        if (bt.foto) carregarFoto(bt.foto, img);
+        fotos.appendChild(fig);
+      });
+    });
+    if (d.batidas.length) itens.push(fotos);
+    var info = [];
+    if (d.trabalhado !== null) info.push('Trabalhou ' + horas(d.trabalhado) + (d.intervalo ? ' (já descontado ' + d.intervalo + ' min de intervalo)' : ''));
+    if (d.previsto) info.push('Combinado: ' + horas(d.previsto));
+    if (d.atraso) info.push('Chegou ' + d.atraso + ' min atrasada');
+    if (d.extra) info.push('Hora extra: ' + horas(d.extra));
+    if (d.menos) info.push('Trabalhou ' + horas(d.menos) + ' a menos');
+    if (d.pernoite) info.push('🌙 Dormiu no serviço');
+    if (d.ausenciaObs) info.push('Obs.: ' + d.ausenciaObs);
+    if (info.length) itens.push(h('ul', { style: 'padding-left:20px' }, info.map(function (x) { return h('li', { text: x }); })));
+    if (d.tarefas.length) { itens.push(h('h3', { text: 'Tarefas' })); itens.push(blocoTarefas(d.tarefas, false)); }
+    itens.push(h('div', { class: 'linha', style: 'margin-top:16px' }, [
+      h('button', { class: 'btn', onclick: function () { formPontoManual(d.data); } }, ['➕ Lançar ponto neste dia']),
+      h('button', { class: 'btn', onclick: function () { formAusencia({ funcionaria: p.id, inicio: d.data, fim: d.data }); } }, ['🌴 Falta/folga']),
+      h('button', { class: 'btn', onclick: fecharModal }, ['Fechar'])
+    ]));
+    abrirModal(itens);
+  }
+  function apagarBatida(bt) {
+    if (!confirm('Apagar o registro de ' + bt.hora + '? Use só para corrigir um erro.')) return;
+    chamar('admin_apagar', { tabela: 'Ponto', id: bt.id }).then(function (r) {
+      if (!r.ok) return toast(r.erro, true);
+      fecharModal(); toast('Registro apagado.'); buscarFolha(); carregar(true);
+    });
+  }
+  function formPontoManual(data) {
+    var selP = h('select', null, S.dados.equipe.map(function (p) { return h('option', { value: p.id, text: p.nome }); })); selP.value = S.folhaPessoa || S.dados.equipe[0].id;
+    var inData = h('input', { type: 'date', value: data || S.dados.resumo.hoje });
+    var selT = h('select', null, [h('option', { value: 'ENTRADA', text: 'Entrada' }), h('option', { value: 'SAIDA', text: 'Saída' })]);
+    var inHora = h('input', { type: 'time', value: '' });
+    var inObs = h('input', { type: 'text', placeholder: 'Ex.: esqueceu de bater', maxlength: '120' });
+    var cbPern = h('input', { type: 'checkbox' });
+    abrirModal([
+      h('h2', { text: '➕ Lançar ponto à mão' }),
+      h('p', { class: 'suave peq', text: 'Use quando ela esqueceu de bater ou o celular falhou. Fica marcado como "manual" na folha.' }),
+      h('label', { class: 'campo' }, ['Funcionária', selP]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Dia', inData]), h('label', { class: 'campo' }, ['Tipo', selT])]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Hora', inHora]), h('label', { class: 'campo', style: 'display:flex;gap:8px;align-items:center;margin-top:28px' }, [cbPern, 'Dormiu (pernoite)'])]),
+      h('label', { class: 'campo' }, ['Motivo', inObs]),
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (!inHora.value) return toast('Informe a hora.', true);
+        chamar('admin_ponto', { funcionaria: selP.value, data: inData.value, tipo: selT.value, hora: inHora.value, obs: inObs.value || 'Lançado no painel', pernoite: cbPern.checked }).then(function (r) {
+          if (!r.ok) return toast(r.erro, true);
+          fecharModal(); toast('Ponto lançado.'); S.folhaPessoa = selP.value; if ($('area-folha')) buscarFolha(); carregar(true);
+        });
+      } }, ['Salvar']),
+      h('div', { style: 'height:8px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Cancelar'])
+    ]);
+  }
+
+  function imprimirFolha() {
+    if (!S.folha) return;
+    var f = S.folha, p = f.pessoa, cfg = S.dados.config, t = f.totais;
+    var mesNome = MESES[+f.mes.slice(5, 7) - 1] + ' de ' + f.mes.slice(0, 4);
+    var alvo = limpar($('folha'));
+    alvo.appendChild(h('h1', { text: 'FOLHA DE PONTO · ' + mesNome.toUpperCase() }));
+    alvo.appendChild(h('div', { style: 'text-align:center;font-size:10pt;margin-bottom:4px', text: (window.CONFIG && CONFIG.FAMILIA) || '' }));
+    alvo.appendChild(h('div', { class: 'cab' }, [
+      h('div', null, [h('b', { text: 'Empregador(a): ' }), cfg.empregador || '________________________']),
+      h('div', null, [h('b', { text: 'Endereço: ' }), cfg.endereco || '________________________']),
+      h('div', null, [h('b', { text: 'Empregada: ' }), p.nome]),
+      h('div', null, [h('b', { text: 'CPF: ' }), cpfFmt(p.cpf)]),
+      h('div', null, [h('b', { text: 'Função: ' }), p.funcao || '']),
+      h('div', null, [h('b', { text: 'Jornada: ' }), diasTexto(p.dias) + (p.entrada ? ', ' + p.entrada + ' às ' + p.saida : '') + (+p.intervalo ? ', intervalo ' + p.intervalo + ' min' : '')])
+    ]));
+    var nomes = { FOLGA: 'Folga', FERIAS: 'Férias', ATESTADO: 'Atestado', FALTA: 'Falta', SEM_SAIDA: 'Sem registro de saída', TRABALHANDO: 'Em andamento', AGUARDANDO: '' };
+    var tb = h('tbody');
+    // todos os dias do mês até hoje (ou até o fim do mês)
+    f.dias.forEach(function (d) {
+      var obs = [];
+      if (nomes[d.status]) obs.push(nomes[d.status]);
+      if (d.pernoite) obs.push('Pernoite');
+      if (d.batidas.some(function (b) { return (b.entrada && b.entrada.manual) || (b.saida && b.saida.manual); })) obs.push('Lançamento manual');
+      if (d.ausenciaObs) obs.push(d.ausenciaObs);
+      var ent = d.batidas.map(function (b) { return b.entrada ? b.entrada.hora : ''; }).join(' / ');
+      var sai = d.batidas.map(function (b) { return b.saida ? b.saida.hora : ''; }).join(' / ');
+      tb.appendChild(h('tr', { class: d.diaSemana === 0 || d.diaSemana === 6 ? 'fds' : '' }, [
+        h('td', { text: d.dataBr }), h('td', { text: d.diaCurto }), h('td', { text: ent }),
+        h('td', { text: d.intervalo ? d.intervalo + ' min' : '' }), h('td', { text: sai }),
+        h('td', { text: d.trabalhado !== null && d.status !== 'TRABALHANDO' ? horas(d.trabalhado) : '' }),
+        h('td', { text: d.extra ? '+' + horas(d.extra) : '' }), h('td', { class: 'obs', text: obs.join('; ') })
+      ]));
+    });
+    alvo.appendChild(h('table', null, [h('thead', null, [h('tr', null, ['Dia', 'Sem.', 'Entrada', 'Intervalo', 'Saída', 'Horas', 'Extra', 'Observação'].map(function (x) { return h('th', { text: x }); }))]), tb]));
+    alvo.appendChild(h('div', { class: 'tot', text: 'Totais: ' + t.diasTrab + ' dias trabalhados · ' + horas(t.trabalhado) + ' trabalhadas · ' + horas(t.extra) + ' extras · ' + t.faltas + ' falta(s) · ' + t.pernoites + ' pernoite(s).' }));
+    alvo.appendChild(h('div', { class: 'decl', text: 'Declaro que os horários acima conferem com a minha jornada de trabalho no período. Intervalo para refeição e descanso pré-assinalado conforme o horário combinado.' }));
+    alvo.appendChild(h('div', { class: 'assin' }, [h('div', { text: p.nome + ' (empregada)' }), h('div', { text: (cfg.empregador || 'Empregador(a)') })]));
+    setTimeout(function () { window.print(); }, 150);
+  }
+
+  /* ---------- ROTINA ---------- */
+  function abaRotina(c) {
+    var pessoas = S.dados.equipe.filter(function (p) { return p.checklist === 'SIM'; });
+    if (!pessoas.length) { c.appendChild(h('div', { class: 'vazio', text: 'Nenhuma funcionária com checklist. Ative na aba Equipe.' })); return; }
+    if (!pessoas.some(function (p) { return p.id === S.rotinaPessoa; })) S.rotinaPessoa = pessoas[0].id;
+    var sel = h('select', { class: 'inp', onchange: function () { S.rotinaPessoa = this.value; desenhar(); } }, pessoas.map(function (p) { return h('option', { value: p.id, text: 'Rotina de ' + p.nome }); }));
+    sel.value = S.rotinaPessoa;
+    c.appendChild(h('div', { class: 'linha', style: 'margin-bottom:6px' }, [h('div', { style: 'flex:1;min-width:200px' }, [sel]),
+      h('button', { class: 'btn prim', onclick: function () { formTarefa({ funcionaria: S.rotinaPessoa }); } }, ['➕ Nova tarefa'])]));
+    c.appendChild(h('p', { class: 'suave peq', text: 'O que aparece no checklist de cada dia. Uma tarefa avulsa ("só num dia") serve para pedidos pontuais, como limpar a geladeira amanhã.' }));
+    var ts = S.dados.tarefas.filter(function (t) { return t.funcionaria === S.rotinaPessoa && t.ativa === 'SIM'; })
+      .sort(function (a, b) { return (+a.ordem || 0) - (+b.ordem || 0); });
+    var hoje = S.dados.resumo.hoje;
+    var grupos = [['TODO_DIA', '🔁 Todo dia de trabalho']];
+    for (var d = 1; d <= 6; d++) grupos.push(['D' + d, '📅 ' + U.DIAS_NOME[d]]);
+    grupos.push(['D0', '📅 Domingo'], ['MENSAL', '🗓️ Uma vez por mês'], ['DATA', '⭐ Só num dia']);
+    grupos.forEach(function (g) {
+      var lista = ts.filter(function (t) {
+        var q = String(t.quando).toUpperCase();
+        if (g[0] === 'TODO_DIA') return q === 'TODO_DIA';
+        if (g[0] === 'MENSAL') return q.indexOf('MENSAL:') === 0;
+        if (g[0] === 'DATA') return q.indexOf('DATA:') === 0 && q.slice(5) >= hoje;
+        return q.indexOf('DIAS:') === 0 && q.slice(5).split(',').indexOf(g[0].slice(1)) >= 0;
+      });
+      if (!lista.length) return;
+      c.appendChild(h('h2', { text: g[1] }));
+      var cart = h('div', { class: 'cartao', style: 'padding:6px 12px' });
+      lista.forEach(function (t, i) {
+        cart.appendChild(h('div', { class: 'linha', style: 'padding:9px 0;flex-wrap:nowrap;' + (i ? 'border-top:1px solid #f0ece5' : '') }, [
+          h('span', { style: 'font-size:24px;width:32px;text-align:center', text: t.emoji }),
+          h('div', { style: 'flex:1;min-width:0' }, [h('b', { text: t.titulo }), t.detalhe ? h('div', { class: 'suave peq', text: t.detalhe }) : null,
+            g[0].charAt(0) === 'D' && g[0] !== 'DATA' || g[0] === 'MENSAL' || g[0] === 'DATA' ? h('div', { class: 'peq', style: 'color:#174a7c', text: t.quandoTexto }) : null]),
+          h('button', { class: 'icone-btn', title: 'Editar', onclick: function () { formTarefa(t); } }, ['✏️']),
+          h('button', { class: 'icone-btn', title: 'Apagar', onclick: function () {
+            if (!confirm('Tirar "' + t.titulo + '" da rotina?')) return;
+            chamar('admin_salvar', { tabela: 'Tarefas', registro: { id: t.id, ativa: 'NAO' } }).then(function (r) { if (!r.ok) return toast(r.erro, true); toast('Tarefa removida.'); carregar(true); });
+          } }, ['🗑️'])
+        ]));
+      });
+      c.appendChild(cart);
+    });
+  }
+
+  function formTarefa(t) {
+    t = t || {};
+    var q = String(t.quando || 'TODO_DIA').toUpperCase();
+    var modo = q.indexOf('DIAS:') === 0 ? 'dias' : q.indexOf('MENSAL:') === 0 ? 'mensal' : q.indexOf('DATA:') === 0 ? 'data' : 'todo';
+    var diasSel = modo === 'dias' ? q.slice(5).split(',') : [];
+    var emoji = t.emoji || '🧹';
+    var inTitulo = h('input', { type: 'text', value: t.titulo || '', maxlength: '60', placeholder: 'Ex.: Limpar a geladeira' });
+    var inDet = h('textarea', { maxlength: '300', placeholder: 'Explique como fazer (opcional)' }); inDet.value = t.detalhe || '';
+    var selP = h('select', null, S.dados.equipe.filter(function (p) { return p.checklist === 'SIM'; }).map(function (p) { return h('option', { value: p.id, text: p.nome }); }));
+    selP.value = t.funcionaria || S.rotinaPessoa;
+    var gEmo = h('div', { class: 'emojis' });
+    EMOJIS.forEach(function (e) {
+      var b = h('button', { type: 'button', class: e === emoji ? 'sel' : '', onclick: function () { emoji = e; Array.prototype.forEach.call(gEmo.children, function (x) { x.classList.remove('sel'); }); b.classList.add('sel'); } }, [e]);
+      gEmo.appendChild(b);
+    });
+    var gDias = h('div', { class: 'dias-sel' });
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+      var b = h('button', { type: 'button', class: diasSel.indexOf(String(d)) >= 0 ? 'sel' : '', onclick: function () {
+        var i = diasSel.indexOf(String(d)); if (i >= 0) diasSel.splice(i, 1); else diasSel.push(String(d)); b.classList.toggle('sel');
+      } }, [DIAS[d]]);
+      gDias.appendChild(b);
+    });
+    var mp = q.indexOf('MENSAL:') === 0 ? q.split(':') : ['MENSAL', '1', '3'];
+    var selSem = h('select', null, [['1', '1ª'], ['2', '2ª'], ['3', '3ª'], ['4', '4ª'], ['U', 'Última']].map(function (x) { return h('option', { value: x[0], text: x[1] }); })); selSem.value = mp[1];
+    var selDia = h('select', null, [1, 2, 3, 4, 5, 6, 0].map(function (d) { return h('option', { value: String(d), text: U.DIAS_NOME[d] }); })); selDia.value = mp[2];
+    var inData = h('input', { type: 'date', value: q.indexOf('DATA:') === 0 ? q.slice(5) : S.dados.resumo.hoje });
+    var blocos = { dias: h('div', null, [gDias]), mensal: h('div', { class: 'dois' }, [selSem, selDia]), data: h('div', null, [inData]) };
+    function radio(valor, rotulo) {
+      var r = h('input', { type: 'radio', name: 'quando', value: valor, onchange: mostrarBloco }); if (modo === valor) r.checked = true;
+      return h('label', null, [r, rotulo]);
+    }
+    function mostrarBloco() {
+      var v = (document.querySelector('input[name=quando]:checked') || {}).value || 'todo';
+      Object.keys(blocos).forEach(function (k) { blocos[k].hidden = k !== v; });
+    }
+    var opcoes = h('div', { class: 'opcoes-quando' }, [radio('todo', '🔁 Todo dia de trabalho'), radio('dias', '📅 Em dias da semana'), blocos.dias,
+      radio('mensal', '🗓️ Uma vez por mês'), blocos.mensal, radio('data', '⭐ Só num dia'), blocos.data]);
+    abrirModal([
+      h('h2', { text: t.id ? '✏️ Editar tarefa' : '➕ Nova tarefa' }),
+      h('label', { class: 'campo' }, ['Para', selP]),
+      h('label', { class: 'campo' }, ['Tarefa (curta e clara)', inTitulo]),
+      h('label', { class: 'campo' }, ['Como fazer', inDet]),
+      h('div', { class: 'campo', style: 'font-weight:600;font-size:14.5px' }, ['Desenho', gEmo]),
+      h('div', { style: 'font-weight:600;font-size:14.5px' }, ['Quando']), opcoes,
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        var v = (document.querySelector('input[name=quando]:checked') || {}).value || 'todo';
+        var quando = v === 'todo' ? 'TODO_DIA' : v === 'dias' ? 'DIAS:' + diasSel.sort().join(',') : v === 'mensal' ? 'MENSAL:' + selSem.value + ':' + selDia.value : 'DATA:' + inData.value;
+        if (!inTitulo.value.trim()) return toast('Escreva a tarefa.', true);
+        if (v === 'dias' && !diasSel.length) return toast('Escolha pelo menos um dia.', true);
+        var reg = { id: t.id, funcionaria: selP.value, quando: quando, titulo: inTitulo.value.trim(), detalhe: inDet.value.trim(), emoji: emoji, ativa: 'SIM',
+          ordem: t.ordem || String(v === 'data' ? 5 : 1000 + S.dados.tarefas.length * 10) };
+        chamar('admin_salvar', { tabela: 'Tarefas', registro: reg }).then(function (r) {
+          if (!r.ok) return toast(r.erro, true);
+          fecharModal(); toast('Tarefa salva.'); S.rotinaPessoa = selP.value; carregar(true);
+        });
+      } }, ['Salvar']),
+      h('div', { style: 'height:8px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Cancelar'])
+    ]);
+    mostrarBloco();
+  }
+
+  /* ---------- RECADOS ---------- */
+  function abaRecados(c) {
+    var selP = h('select', null, [h('option', { value: 'TODAS', text: 'Todas' })].concat(ativas().map(function (p) { return h('option', { value: p.id, text: p.nome }); })));
+    var inData = h('input', { type: 'date', value: S.dados.resumo.hoje });
+    var inTxt = h('textarea', { maxlength: '300', placeholder: 'Ex.: Hoje o almoço é às 12h. Separar a roupa de natação do Guga.' });
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '📢 Novo recado', style: 'margin-bottom:10px' }),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Para', selP]), h('label', { class: 'campo' }, ['Dia', inData])]),
+      h('label', { class: 'campo' }, ['Recado', inTxt]),
+      h('p', { class: 'suave peq', text: 'Aparece em destaque quando ela abre o sistema nesse dia, com botão para ouvir.' }),
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (!inTxt.value.trim()) return toast('Escreva o recado.', true);
+        chamar('admin_salvar', { tabela: 'Recados', registro: { data: inData.value, para: selP.value, texto: inTxt.value.trim() } }).then(function (r) {
+          if (!r.ok) return toast(r.erro, true); toast('Recado enviado.'); carregar(true);
+        });
+      } }, ['Enviar recado'])
+    ]));
+    c.appendChild(h('h2', { text: 'Recados recentes' }));
+    if (!S.dados.recados.length) c.appendChild(h('div', { class: 'vazio', text: 'Nenhum recado.' }));
+    S.dados.recados.forEach(function (r) {
+      c.appendChild(h('div', { class: 'cartao linha', style: 'flex-wrap:nowrap' }, [
+        h('div', { style: 'flex:1' }, [h('div', { class: 'suave peq', text: dataBr(r.data) + ' · para ' + nomeDe(r.para) }), h('div', { text: r.texto })]),
+        h('button', { class: 'icone-btn', onclick: function () { chamar('admin_apagar', { tabela: 'Recados', id: r.id }).then(function () { toast('Recado apagado.'); carregar(true); }); } }, ['🗑️'])
+      ]));
+    });
+  }
+
+  /* ---------- COMPRAS E AVISOS ---------- */
+  function abaCompras(c) {
+    var abertas = S.dados.compras.filter(function (x) { return x.status !== 'COMPRADO'; });
+    var compradas = S.dados.compras.filter(function (x) { return x.status === 'COMPRADO'; });
+    c.appendChild(h('div', { class: 'linha entre' }, [h('h2', { text: '🛒 Lista de compras' }),
+      abertas.length ? h('button', { class: 'btn mini', onclick: function () {
+        var txt = 'Lista de compras:\n' + abertas.map(function (x) { return '• ' + x.item; }).join('\n');
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast('Lista copiada. Cole no WhatsApp.'); }, function () { toast('Não consegui copiar.', true); });
+      } }, ['📋 Copiar lista']) : null]));
+    var card = h('div', { class: 'cartao', style: 'padding:4px 12px' });
+    if (!abertas.length) card.appendChild(h('div', { class: 'vazio', text: 'Nada faltando por enquanto.' }));
+    abertas.forEach(function (x, i) {
+      card.appendChild(h('div', { class: 'linha entre', style: 'padding:9px 0;' + (i ? 'border-top:1px solid #f0ece5' : '') }, [
+        h('div', null, [h('b', { text: x.item }), h('div', { class: 'suave peq', text: nomeDe(x.pedido_por) + ' · ' + dataBr(x.data) + ' ' + x.hora })]),
+        h('button', { class: 'btn mini prim', onclick: function () { chamar('admin_salvar', { tabela: 'Compras', registro: { id: x.id, status: 'COMPRADO' } }).then(function () { carregar(true); }); } }, ['✔ Comprado'])
+      ]));
+    });
+    c.appendChild(card);
+    if (compradas.length) c.appendChild(h('p', { class: 'suave peq', text: 'Comprados nos últimos dias: ' + compradas.map(function (x) { return x.item; }).join(', ') }));
+
+    c.appendChild(h('h2', { text: '⚠️ Avisos de problema' }));
+    if (!S.dados.ocorrencias.length) c.appendChild(h('div', { class: 'vazio', text: 'Nenhum aviso.' }));
+    S.dados.ocorrencias.forEach(function (o) {
+      var resolvida = o.status === 'RESOLVIDA';
+      c.appendChild(h('div', { class: 'cartao' + (resolvida ? '' : ' alerta'), style: resolvida ? 'opacity:.65' : '' }, [
+        h('div', { class: 'linha entre' }, [h('b', { text: o.tipo }), h('span', { class: 'suave peq', text: nomeDe(o.funcionaria) + ' · ' + dataBr(o.data) + ' ' + o.hora })]),
+        o.texto ? h('div', { style: 'margin:6px 0', text: o.texto }) : null,
+        h('div', { class: 'linha' }, [
+          o.foto ? h('button', { class: 'btn mini', onclick: function () { verFoto(o.foto, o.tipo); } }, ['📷 Ver foto']) : null,
+          resolvida ? h('span', { class: 'chip c-verde', text: 'Resolvido' }) :
+            h('button', { class: 'btn mini prim', onclick: function () { chamar('admin_salvar', { tabela: 'Ocorrencias', registro: { id: o.id, status: 'RESOLVIDA' } }).then(function () { toast('Marcado como resolvido.'); carregar(true); }); } }, ['✔ Resolvido'])
+        ])
+      ]));
+    });
+  }
+
+  /* ---------- EQUIPE ---------- */
+  function abaEquipe(c) {
+    c.appendChild(h('div', { class: 'linha entre' }, [h('h2', { text: '👥 Funcionárias' }), h('button', { class: 'btn prim', onclick: function () { formPessoa({}); } }, ['➕ Nova'])]));
+    var g = h('div', { class: 'grid' });
+    S.dados.equipe.forEach(function (p) {
+      g.appendChild(h('div', { class: 'cartao', style: p.ativa === 'SIM' ? '' : 'opacity:.6' }, [
+        h('div', { class: 'linha entre' }, [h('h3', { text: p.nome }), p.ativa === 'SIM' ? h('span', { class: 'chip c-verde', text: 'Ativa' }) : h('span', { class: 'chip c-cinza', text: 'Inativa' })]),
+        h('div', { class: 'suave peq', text: p.funcao }),
+        h('div', { class: 'peq', style: 'margin-top:8px' }, [
+          h('div', { text: '🪪 CPF: ' + (p.cpf ? cpfFmt(p.cpf) : 'não cadastrado') }),
+          h('div', { text: '📅 ' + diasTexto(p.dias) + (p.entrada ? ' · ' + p.entrada + '–' + p.saida : ' · sem horário') + (+p.intervalo ? ' · intervalo ' + p.intervalo + ' min' : '') }),
+          p.pernoite ? h('div', { text: '🌙 Pernoite: ' + diasTexto(p.pernoite) }) : null,
+          h('div', { text: '📋 Checklist: ' + (p.checklist === 'SIM' ? 'sim' : 'não') }),
+          p.bebe === 'SIM' ? h('div', { text: '👶 Registra o diário do bebê' }) : null
+        ]),
+        !p.cpf && p.ativa === 'SIM' ? h('div', { class: 'chip c-laranja', style: 'margin-top:8px', text: 'Cadastre o CPF para ela poder entrar' }) : null,
+        h('div', { class: 'linha', style: 'margin-top:10px' }, [
+          h('button', { class: 'btn mini', onclick: function () { formPessoa(p); } }, ['✏️ Editar']),
+          h('button', { class: 'btn mini', onclick: function () { formAusencia({ funcionaria: p.id }); } }, ['🌴 Ausência'])
+        ])
+      ]));
+    });
+    c.appendChild(g);
+    c.appendChild(h('h2', { text: '🌴 Faltas, folgas, férias e atestados' }));
+    var aus = S.dados.ausencias;
+    if (!aus.length) c.appendChild(h('div', { class: 'vazio', text: 'Nada lançado.' }));
+    var nomes = { FALTA: 'Falta', FOLGA: 'Folga', FERIAS: 'Férias', ATESTADO: 'Atestado' };
+    aus.forEach(function (a) {
+      c.appendChild(h('div', { class: 'cartao linha', style: 'flex-wrap:nowrap' }, [
+        h('div', { style: 'flex:1' }, [h('b', { text: nomeDe(a.funcionaria) + ' · ' + (nomes[a.tipo] || a.tipo) }),
+          h('div', { class: 'suave peq', text: dataBr(a.inicio) + (a.fim && a.fim !== a.inicio ? ' a ' + dataBr(a.fim) : '') + (a.obs ? ' · ' + a.obs : '') })]),
+        h('button', { class: 'icone-btn', onclick: function () { if (confirm('Apagar este lançamento?')) chamar('admin_apagar', { tabela: 'Ausencias', id: a.id }).then(function () { toast('Apagado.'); carregar(true); }); } }, ['🗑️'])
+      ]));
+    });
+  }
+
+  function seletorDias(inicial) {
+    var sel = String(inicial || '').split(',').filter(Boolean);
+    var box = h('div', { class: 'dias-sel' });
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+      var b = h('button', { type: 'button', class: sel.indexOf(String(d)) >= 0 ? 'sel' : '', onclick: function () {
+        var i = sel.indexOf(String(d)); if (i >= 0) sel.splice(i, 1); else sel.push(String(d)); b.classList.toggle('sel');
+      } }, [DIAS[d]]);
+      box.appendChild(b);
+    });
+    return { el: box, valor: function () { return sel.slice().sort().join(','); } };
+  }
+  function alternador(rotulo, ligado) {
+    var cb = h('input', { type: 'checkbox', style: 'width:22px;height:22px' }); cb.checked = !!ligado;
+    return { el: h('label', { class: 'alternar' }, [rotulo, cb]), valor: function () { return cb.checked ? 'SIM' : 'NAO'; } };
+  }
+  function formPessoa(p) {
+    var inNome = h('input', { type: 'text', value: p.nome || '', maxlength: '40' });
+    var inCpf = h('input', { type: 'text', inputmode: 'numeric', value: p.cpf ? cpfFmt(p.cpf) : '', placeholder: '000.000.000-00', maxlength: '14' });
+    var inFun = h('input', { type: 'text', value: p.funcao || '', maxlength: '50' });
+    var dias = seletorDias(p.dias), pern = seletorDias(p.pernoite);
+    var inE = h('input', { type: 'time', value: p.entrada || '' }), inS = h('input', { type: 'time', value: p.saida || '' });
+    var inInt = h('input', { type: 'number', min: '0', max: '240', step: '15', value: p.intervalo || '0' });
+    var chk = alternador('📋 Tem checklist de tarefas', p.checklist === 'SIM');
+    var bb = alternador('👶 Registra o diário do bebê', p.bebe === 'SIM');
+    var atv = alternador('✅ Ativa (pode entrar no sistema)', p.id ? p.ativa === 'SIM' : true);
+    abrirModal([
+      h('h2', { text: p.id ? '✏️ ' + p.nome : '➕ Nova funcionária' }),
+      h('label', { class: 'campo' }, ['Nome (como aparece para ela)', inNome]),
+      h('label', { class: 'campo' }, ['CPF (é o login dela)', inCpf]),
+      h('label', { class: 'campo' }, ['Função', inFun]),
+      h('div', { class: 'campo', style: 'font-weight:600;font-size:14.5px' }, ['Dias de trabalho', dias.el]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['Chega às', inE]), h('label', { class: 'campo' }, ['Sai às', inS])]),
+      h('label', { class: 'campo' }, ['Intervalo de almoço (minutos)', inInt]),
+      h('div', { class: 'campo', style: 'font-weight:600;font-size:14.5px' }, ['Dias em que pode dormir no serviço (o sistema pergunta na saída)', pern.el]),
+      chk.el, bb.el, atv.el,
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (!inNome.value.trim()) return toast('Informe o nome.', true);
+        var reg = { id: p.id, nome: inNome.value.trim(), cpf: inCpf.value, funcao: inFun.value.trim(), dias: dias.valor(), entrada: inE.value, saida: inS.value,
+          intervalo: inInt.value || '0', pernoite: pern.valor(), checklist: chk.valor(), bebe: bb.valor(), ativa: atv.valor() };
+        chamar('admin_salvar', { tabela: 'Equipe', registro: reg }).then(function (r) {
+          if (!r.ok) return toast(r.erro, true);
+          fecharModal(); toast('Cadastro salvo.'); carregar(true);
+        });
+      } }, ['Salvar']),
+      h('div', { style: 'height:8px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Cancelar'])
+    ]);
+    inCpf.addEventListener('input', function () {
+      var d = this.value.replace(/\D/g, '').slice(0, 11), o = '';
+      for (var i = 0; i < d.length; i++) { if (i === 3 || i === 6) o += '.'; if (i === 9) o += '-'; o += d[i]; }
+      this.value = o;
+    });
+  }
+  function formAusencia(a) {
+    var selP = h('select', null, S.dados.equipe.map(function (p) { return h('option', { value: p.id, text: p.nome }); })); selP.value = a.funcionaria || S.dados.equipe[0].id;
+    var selT = h('select', null, [['FOLGA', 'Folga combinada'], ['FERIAS', 'Férias'], ['ATESTADO', 'Atestado médico'], ['FALTA', 'Falta']].map(function (x) { return h('option', { value: x[0], text: x[1] }); }));
+    var hoje = S.dados.resumo.hoje;
+    var inI = h('input', { type: 'date', value: a.inicio || hoje }), inF = h('input', { type: 'date', value: a.fim || a.inicio || hoje });
+    var inO = h('input', { type: 'text', maxlength: '120', placeholder: 'Opcional' });
+    abrirModal([
+      h('h2', { text: '🌴 Falta, folga ou férias' }),
+      h('label', { class: 'campo' }, ['Funcionária', selP]),
+      h('label', { class: 'campo' }, ['Tipo', selT]),
+      h('div', { class: 'dois' }, [h('label', { class: 'campo' }, ['De', inI]), h('label', { class: 'campo' }, ['Até', inF])]),
+      h('label', { class: 'campo' }, ['Observação', inO]),
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (inF.value < inI.value) return toast('A data final é antes da inicial.', true);
+        chamar('admin_salvar', { tabela: 'Ausencias', registro: { funcionaria: selP.value, tipo: selT.value, inicio: inI.value, fim: inF.value, obs: inO.value.trim() } }).then(function (r) {
+          if (!r.ok) return toast(r.erro, true);
+          fecharModal(); toast('Lançado.'); carregar(true).then(function () { if ($('area-folha')) buscarFolha(); });
+        });
+      } }, ['Salvar']),
+      h('div', { style: 'height:8px' }), h('button', { class: 'btn cheio', onclick: fecharModal }, ['Cancelar'])
+    ]);
+  }
+
+  /* ---------- AJUSTES ---------- */
+  function abaAjustes(c) {
+    var cfg = S.dados.config;
+    function salvarCfg(chave, valor) { return chamar('admin_salvar', { tabela: 'Config', registro: { chave: chave, valor: String(valor) } }); }
+    var temCasa = cfg.casa_lat && cfg.casa_lng;
+    var status = h('div', { class: 'peq', style: 'margin:6px 0 10px', text: temCasa ? '✅ Endereço da casa salvo (' + (+cfg.casa_lat).toFixed(5) + ', ' + (+cfg.casa_lng).toFixed(5) + ')' : '⚠️ Ainda não definido. Sem isso, o painel não sabe se o ponto foi batido em casa.' });
+    var inRaio = h('input', { type: 'number', min: '30', max: '2000', step: '10', value: cfg.raio_m || '150' });
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '📍 Localização da casa' }), status,
+      h('button', { class: 'btn prim cheio', onclick: function () {
+        if (!navigator.geolocation) return toast('Este aparelho não informa a localização.', true);
+        toast('Pegando a localização...');
+        navigator.geolocation.getCurrentPosition(function (p) {
+          Promise.all([salvarCfg('casa_lat', p.coords.latitude), salvarCfg('casa_lng', p.coords.longitude)]).then(function () { toast('Localização da casa salva.'); carregar(true); });
+        }, function () { toast('Não consegui a localização. Permita o acesso no navegador.', true); }, { enableHighAccuracy: true, timeout: 15000 });
+      } }, ['Usar minha localização atual (estando em casa)']),
+      h('label', { class: 'campo', style: 'margin-top:12px' }, ['Raio considerado "em casa" (metros)', inRaio]),
+      h('button', { class: 'btn', onclick: function () { salvarCfg('raio_m', inRaio.value).then(function () { toast('Salvo.'); carregar(true); }); } }, ['Salvar raio'])
+    ]));
+    var inTol = h('input', { type: 'number', min: '0', max: '30', value: cfg.tolerancia_min || '10' });
+    var inIni = h('input', { type: 'date', value: cfg.inicio || '' });
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '⏱️ Regras do ponto', style: 'margin-bottom:10px' }),
+      h('label', { class: 'campo' }, ['Tolerância de atraso e hora extra (minutos)', inTol]),
+      h('label', { class: 'campo' }, ['Início do controle (dias antes não contam como falta)', inIni]),
+      h('button', { class: 'btn', onclick: function () { Promise.all([salvarCfg('tolerancia_min', inTol.value), salvarCfg('inicio', inIni.value)]).then(function () { toast('Salvo.'); carregar(true); }); } }, ['Salvar'])
+    ]));
+    var inEmp = h('input', { type: 'text', value: cfg.empregador || '', placeholder: 'Nome de quem assina a carteira' });
+    var inEnd = h('input', { type: 'text', value: cfg.endereco || '', placeholder: 'Rua, número, bairro, cidade' });
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '🖨️ Dados da folha de ponto', style: 'margin-bottom:10px' }),
+      h('label', { class: 'campo' }, ['Empregador(a)', inEmp]), h('label', { class: 'campo' }, ['Endereço', inEnd]),
+      h('button', { class: 'btn', onclick: function () { Promise.all([salvarCfg('empregador', inEmp.value), salvarCfg('endereco', inEnd.value)]).then(function () { toast('Salvo.'); carregar(true); }); } }, ['Salvar'])
+    ]));
+    var linkFunc = location.href.replace(/painel\.html.*$/, '');
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '🔗 Endereço para as funcionárias' }),
+      h('p', { class: 'peq', text: linkFunc }),
+      h('button', { class: 'btn', onclick: function () { if (navigator.clipboard) navigator.clipboard.writeText(linkFunc).then(function () { toast('Endereço copiado.'); }); } }, ['📋 Copiar endereço'])
+    ]));
+    c.appendChild(h('div', { class: 'cartao' }, [
+      h('h3', { text: '👶 Registro rápido do bebê (mãe e pai)' }),
+      h('p', { class: 'peq', text: linkFunc + 'bebe.html' }),
+      h('p', { class: 'suave peq', text: 'Abra no celular e adicione à tela inicial. Usa a mesma senha do painel.' }),
+      h('button', { class: 'btn', onclick: function () { if (navigator.clipboard) navigator.clipboard.writeText(linkFunc + 'bebe.html').then(function () { toast('Endereço copiado.'); }); } }, ['📋 Copiar endereço'])
+    ]));
+    c.appendChild(h('div', { class: 'linha' }, [
+      h('button', { class: 'btn', onclick: sair }, ['Sair do painel']),
+      Api.demo ? h('button', { class: 'btn perigo', onclick: function () { if (confirm('Apagar os dados de demonstração deste aparelho?')) { Demo.zerar(); location.reload(); } } }, ['Zerar demonstração']) : null
+    ]));
+  }
+
+  /* ---------- login ---------- */
+  function sair() { try { localStorage.removeItem('casa_painel'); } catch (e) { /* nada */ } S.senha = null; $('cabecalho').hidden = true; $('conteudo').hidden = true; $('login').hidden = false; }
+  function entrar(senha, lembrar) {
+    S.senha = senha;
+    Api.chamar('admin_login', { senha: senha }).then(function (r) {
+      if (!r.ok) { $('login').hidden = false; toast(r.erro, true); return; }
+      if (lembrar) { try { localStorage.setItem('casa_painel', senha); } catch (e) { /* nada */ } }
+      $('login').hidden = true; $('cabecalho').hidden = false; $('conteudo').hidden = false;
+      carregar();
+    });
+  }
+  $('btn-login').addEventListener('click', function () { entrar($('senha').value, true); });
+  $('senha').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') entrar(this.value, true); });
+  $('btn-atualizar').addEventListener('click', function () { carregar(); if (S.aba === 'ponto') buscarFolha(); });
+  Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) {
+    b.addEventListener('click', function () { S.aba = b.getAttribute('data-aba'); window.scrollTo(0, 0); desenhar(); });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.senha && $('modal').hidden && S.aba === 'hoje') carregar(true); });
+
+  if (Api.demo) $('faixa-demo').hidden = false;
+  var salva = null; try { salva = localStorage.getItem('casa_painel'); } catch (e) { /* nada */ }
+  if (salva) entrar(salva, false); else $('login').hidden = false;
+})();
+</script>
+</body>
+</html>

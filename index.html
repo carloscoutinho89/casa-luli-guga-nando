@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5d50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Luli Guga Nando">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<title>Casa de Luli, Guga e Nando</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="faixa-demo" class="faixa-demo" hidden>
+  <span>🧪 Modo demonstração: os dados ficam só neste aparelho.</span>
+  <span style="white-space:nowrap"><a href="painel.html" style="color:#fff;font-weight:700;margin-right:8px">Painel ›</a><a href="bebe.html" style="color:#fff;font-weight:700;margin-right:8px">Bebê ›</a><button id="zerar-demo">Zerar</button></span>
+</div>
+
+<main>
+  <!-- TELA 1: CPF -->
+  <section id="tela-cpf" hidden>
+    <div class="boas-vindas">
+      <div class="casa">🏠</div>
+      <h1 id="saudacao">Bom dia!</h1>
+      <p id="nome-casa">Casa de Luli, Guga e Nando</p>
+    </div>
+    <div class="campo-cpf">
+      <label for="cpf">Digite seu CPF</label>
+      <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14">
+      <div class="espaco"></div>
+      <button id="btn-entrar" class="botao verde"><span class="ico">➜</span> ENTRAR</button>
+      <p class="ajuda">Só os números. Depois o celular lembra de você.</p>
+    </div>
+    <div id="cpfs-demo" class="cpfs-demo" hidden></div>
+  </section>
+
+  <!-- TELA 2: O DIA -->
+  <section id="tela-dia" hidden>
+    <div class="topo">
+      <div>
+        <h1 id="ola">Olá!</h1>
+        <p id="hoje-txt"></p>
+      </div>
+      <button class="trocar" id="btn-trocar">Trocar pessoa</button>
+    </div>
+    <div id="area-folga"></div>
+    <div id="area-ponto"></div>
+    <div id="area-recados"></div>
+    <div id="area-bebe"></div>
+    <div id="area-tarefas"></div>
+    <div class="grade">
+      <button class="botao branco" id="btn-acabou"><span class="ico">🛒</span>Acabou algo</button>
+      <button class="botao branco" id="btn-problema"><span class="ico">⚠️</span>Avisar problema</button>
+    </div>
+  </section>
+</main>
+
+<div id="rodape" class="rodape-fixo" hidden>
+  <button class="botao laranja" id="btn-terminar"><span class="ico">🏁</span><span>TERMINEI O DIA<small>Bater o ponto de saída</small></span></button>
+</div>
+
+<div id="modal" class="modal" hidden><div class="caixa" id="modal-caixa"></div></div>
+
+<div id="camera" class="camera" hidden>
+  <div class="cam-topo"><span id="cam-titulo">Selfie</span><small id="cam-sub">Olhe para a câmera</small></div>
+  <div class="cam-area">
+    <video id="cam-video" playsinline autoplay muted></video>
+    <img id="cam-previa" alt="Sua foto" hidden>
+    <div class="cam-guia" id="cam-guia"></div>
+    <div class="cam-msg" id="cam-msg" hidden></div>
+  </div>
+  <div class="cam-botoes" id="cam-botoes"></div>
+  <input type="file" id="cam-arquivo" accept="image/*" capture="user" hidden>
+</div>
+
+<div id="tela-cheia" class="tela-cheia" hidden></div>
+<div id="toast" class="toast" hidden></div>
+<input type="file" id="foto-problema" accept="image/*" capture="environment" hidden>
+
+<script src="config.js"></script>
+<script src="logica.js"></script>
+<script src="api.js"></script>
+<script src="bebe-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { cpf: null, estado: null, fila: Promise.resolve() };
+  var podeFalar = 'speechSynthesis' in window;
+
+  /* ---------- utilidades ---------- */
+  function h(tag, props, filhos) {
+    var el = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k]; if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    (filhos || []).forEach(function (f) { if (f === null || f === undefined || f === false) return; el.appendChild(typeof f === 'string' ? document.createTextNode(f) : f); });
+    return el;
+  }
+  function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+  function saudacao() { var hr = new Date().getHours(); return hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function mascaraCpf(v) {
+    var d = String(v).replace(/\D/g, '').slice(0, 11), o = '';
+    for (var i = 0; i < d.length; i++) { if (i === 3 || i === 6) o += '.'; if (i === 9) o += '-'; o += d[i]; }
+    return o;
+  }
+  var timerToast;
+  function toast(msg, tipo) {
+    var t = $('toast'); t.textContent = msg; t.className = 'toast' + (tipo === 'erro' ? ' erro' : ''); t.hidden = false;
+    clearTimeout(timerToast); timerToast = setTimeout(function () { t.hidden = true; }, tipo === 'erro' ? 6000 : 3500);
+  }
+  function vibrar(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* sem vibração */ } }
+  var vozPt = null;
+  function acharVoz() {
+    if (!podeFalar) return;
+    var vs = speechSynthesis.getVoices() || [];
+    vozPt = vs.filter(function (v) { return /^pt[-_]BR/i.test(v.lang); })[0] || vs.filter(function (v) { return /^pt/i.test(v.lang); })[0] || null;
+  }
+  if (podeFalar) { acharVoz(); speechSynthesis.onvoiceschanged = acharVoz; }
+  function falar(txt) {
+    if (!podeFalar || !txt) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = 0.95;
+      if (vozPt) u.voice = vozPt;
+      speechSynthesis.speak(u);
+    } catch (e) { /* sem voz */ }
+  }
+  function botaoFalar(txt) {
+    if (!podeFalar) return null;
+    return h('button', { class: 'falar', 'aria-label': 'Ouvir', onclick: function (ev) { ev.stopPropagation(); falar(txt); } }, ['🔊']);
+  }
+  function carregando(msg) {
+    var t = limpar($('tela-cheia')); t.className = 'tela-cheia carregando'; t.hidden = false;
+    t.appendChild(h('div', { class: 'girando' })); t.appendChild(h('p', { text: msg || 'Carregando...' }));
+  }
+  function pararCarregando() { $('tela-cheia').hidden = true; }
+
+  /* ---------- telas ---------- */
+  function mostrar(qual) {
+    $('tela-cpf').hidden = qual !== 'cpf';
+    $('tela-dia').hidden = qual !== 'dia';
+    if (qual !== 'dia') $('rodape').hidden = true;
+    window.scrollTo(0, 0);
+  }
+
+  function telaCpf() {
+    $('saudacao').textContent = saudacao() + '!';
+    $('nome-casa').textContent = (window.CONFIG && CONFIG.NOME_CASA) || 'Casa de Luli, Guga e Nando';
+    $('cpf').value = '';
+    mostrar('cpf');
+    if (Api.demo) {
+      var box = limpar($('cpfs-demo')); box.hidden = false;
+      Demo.cpfs.forEach(function (p) {
+        box.appendChild(h('button', { onclick: function () { $('cpf').value = p.cpf; entrar(p.cpf); } }, [h('b', { text: p.nome }), p.cpf]));
+      });
+    }
+  }
+
+  function entrar(cpf, silencioso) {
+    var d = String(cpf).replace(/\D/g, '');
+    if (d.length !== 11) { toast('O CPF tem 11 números. Confira.', 'erro'); return; }
+    if (!silencioso) carregando('Entrando...');
+    Api.chamar('entrar', { cpf: d }).then(function (r) {
+      pararCarregando();
+      if (!r.ok) {
+        toast(r.erro, 'erro');
+        if (r.rede) { if (!S.estado) { telaCpf(); $('cpf').value = mascaraCpf(d); } return; }
+        falar(r.erro);
+        try { localStorage.removeItem('casa_cpf'); } catch (e) { /* nada */ }
+        S.cpf = null; S.estado = null; telaCpf();
+        return;
+      }
+      S.cpf = d; S.estado = r;
+      try { localStorage.setItem('casa_cpf', d); } catch (e) { /* nada */ }
+      desenhar();
+      mostrar('dia');
+    });
+  }
+
+  function recarregar() {
+    if (!S.cpf || !$('modal').hidden || !$('camera').hidden || !$('tela-cheia').hidden) return;
+    Api.chamar('entrar', { cpf: S.cpf }).then(function (r) { if (r.ok) { S.estado = r; desenhar(); } });
+  }
+
+  /* ---------- desenho da tela do dia ---------- */
+  function desenhar() {
+    var e = S.estado; if (!e) return;
+    $('ola').textContent = saudacao() + ', ' + e.pessoa.nome + '! 👋';
+    $('hoje-txt').textContent = e.diaNome + ', ' + e.dataBr;
+
+    var folga = limpar($('area-folga'));
+    var nomesAus = { FOLGA: 'de folga', FERIAS: 'de férias', ATESTADO: 'de atestado', FALTA: 'com falta registrada' };
+    if (e.ausencia) folga.appendChild(h('div', { class: 'folga', text: '🌴 Hoje você está ' + (nomesAus[e.ausencia] || e.ausencia.toLowerCase()) + '.' }));
+
+    // ponto
+    var ap = limpar($('area-ponto'));
+    if (e.turnoAberto) {
+      ap.appendChild(h('div', { class: 'cartao' }, [h('div', { class: 'ponto-ok' }, [h('span', { class: 'grande', text: '✅' }),
+        h('span', null, ['Você chegou às ' + e.entrada, h('small', { text: 'Bom trabalho! Quando terminar, toque no botão laranja lá embaixo.' })])])]));
+    } else if (e.saida) {
+      ap.appendChild(h('div', { class: 'cartao' }, [
+        h('div', { class: 'ponto-ok' }, [h('span', { class: 'grande', text: '🏡' }),
+          h('span', null, ['Dia encerrado', h('small', { text: (e.entrada ? 'Chegou às ' + e.entrada + ' · ' : '') + 'Saiu às ' + e.saida + '. Bom descanso!' })])]),
+        h('div', { class: 'espaco' }),
+        h('button', { class: 'botao branco menor', onclick: function () { baterEntrada(); } }, [h('span', { class: 'ico', text: '☀️' }), 'Voltei a trabalhar'])
+      ]));
+    } else {
+      ap.appendChild(h('button', { class: 'botao verde enorme', id: 'btn-cheguei', onclick: function () { baterEntrada(); } },
+        [h('span', { class: 'ico', text: '☀️' }), 'CHEGUEI', h('small', { text: 'Tirar a selfie e bater o ponto de entrada' })]));
+    }
+
+    // recados
+    var ar = limpar($('area-recados'));
+    (e.recados || []).forEach(function (txt) {
+      ar.appendChild(h('div', { class: 'recado' }, [h('span', { class: 'ico', text: '📢' }),
+        h('div', { class: 'txt' }, [h('b', { text: 'Recado' }), txt]), botaoFalar('Recado: ' + txt)]));
+    });
+
+    // diário do bebê (enfermeira)
+    if (e.pessoa.bebe && e.bebe) {
+      if (!S.bebeUI) S.bebeUI = BebeUI.criar({ container: $('area-bebe'), h: h, chamar: Api.chamar, familia: false,
+        credenciais: function () { return { cpf: S.cpf }; }, abrirModal: abrirModal, fecharModal: fecharModal, toast: toast, falar: falar,
+        lerFoto: arquivoParaFoto,
+        aoMudar: function (r) { if (S.estado) S.estado.bebe = r; } });
+      S.bebeUI.atualizar(e.bebe);
+    } else limpar($('area-bebe'));
+
+    desenharTarefas();
+    $('rodape').hidden = !e.turnoAberto;
+  }
+
+  function desenharTarefas() {
+    var e = S.estado; var at = limpar($('area-tarefas'));
+    if (!e.pessoa.checklist || !e.tarefas || !e.tarefas.length) return;
+    var feitas = e.tarefas.filter(function (t) { return t.feito; }).length, total = e.tarefas.length;
+    var faltam = e.tarefas.filter(function (t) { return !t.feito; });
+    var ouvir = podeFalar ? h('button', { class: 'ouvir', onclick: function () {
+      if (!faltam.length) { falar('Todas as tarefas de hoje estão feitas. Parabéns!'); return; }
+      falar('Faltam ' + faltam.length + ' tarefas. ' + faltam.map(function (t, i) { return (i + 1) + ': ' + t.titulo + '.'; }).join(' '));
+    } }, ['🔊 Ouvir']) : null;
+    at.appendChild(h('div', { class: 'titulo-lista' }, [h('h2', { text: '📋 Tarefas de hoje' }), ouvir]));
+    at.appendChild(h('div', { class: 'progresso' }, [h('div', { class: 'barra' }, [h('i', { style: 'width:' + Math.round(feitas / total * 100) + '%' })]),
+      h('p', { text: feitas + ' de ' + total + ' feitas' })]));
+    var podeMarcar = e.turnoAberto;
+    if (!podeMarcar && !e.saida) at.appendChild(h('div', { class: 'aviso-entrada', text: '☝️ Toque em CHEGUEI para começar a marcar as tarefas.' }));
+    if (feitas === total) at.appendChild(h('div', { class: 'parabens', text: '🎉 Tudo feito! Parabéns!' }));
+    e.tarefas.forEach(function (t) {
+      var etq = t.pendenteDe ? h('span', { class: 'etq pend', text: '⚠️ Ficou do dia ' + t.pendenteDe }) : t.avulsa ? h('span', { class: 'etq avulsa', text: '⭐ Só hoje' }) : null;
+      var fala = t.titulo + (t.detalhe ? '. ' + t.detalhe : '');
+      var linha = h('div', { class: 'tarefa' + (t.feito ? ' feita' : '') + (t.pendenteDe ? ' pendente-ontem' : '') + (podeMarcar ? '' : ' bloqueada'),
+        role: 'checkbox', 'aria-checked': t.feito ? 'true' : 'false', tabindex: '0', 'data-id': t.id,
+        onclick: function () { alternar(t); } }, [
+        h('span', { class: 'emoji', text: t.emoji || '✅' }),
+        h('span', { class: 'meio' }, [etq, h('span', { class: 'nome', text: t.titulo }), t.detalhe ? h('span', { class: 'det', text: t.detalhe }) : null,
+          t.feito && t.hora_feito ? h('span', { class: 'det', text: 'Feito às ' + t.hora_feito }) : null]),
+        botaoFalar(fala),
+        h('span', { class: 'marca', text: t.feito ? '✓' : '' })
+      ]);
+      at.appendChild(linha);
+    });
+  }
+
+  function alternar(t) {
+    var e = S.estado;
+    if (!e.turnoAberto) {
+      var msg = e.saida ? 'O dia já foi encerrado. Para marcar, toque em "Voltei a trabalhar".' : 'Primeiro toque em CHEGUEI para bater a entrada.';
+      toast(msg); falar(msg); return;
+    }
+    t.feito = !t.feito; t.hora_feito = '';
+    if (t.feito) vibrar(35);
+    desenharTarefas();
+    var id = t.id, valor = t.feito;
+    S.fila = S.fila.then(function () {
+      return Api.chamar('marcar', { cpf: S.cpf, id: id, feito: valor }).then(function (r) {
+        if (!r.ok) { t.feito = !valor; desenharTarefas(); toast(r.erro, 'erro'); }
+        else { t.hora_feito = r.hora_feito; }
+      });
+    });
+  }
+
+  /* ---------- ponto ---------- */
+  function pegarLocal() {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) return res(null);
+      var feito = false;
+      var timer = setTimeout(function () { if (!feito) { feito = true; res(null); } }, 9000);
+      try {
+        navigator.geolocation.getCurrentPosition(function (p) {
+          if (feito) return; feito = true; clearTimeout(timer);
+          res({ lat: p.coords.latitude, lng: p.coords.longitude, precisao: p.coords.accuracy });
+        }, function () { if (feito) return; feito = true; clearTimeout(timer); res(null); },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+      } catch (e) { feito = true; clearTimeout(timer); res(null); }
+    });
+  }
+
+  function baterEntrada() { registrar('ENTRADA', {}); }
+
+  function terminarDia() {
+    var e = S.estado;
+    var faltam = (e.tarefas || []).filter(function (t) { return !t.feito; });
+    if (e.pessoa.checklist && faltam.length) {
+      var lista = h('ul', { class: 'lista-simples' }, faltam.map(function (t) { return h('li', null, [h('span', { text: t.emoji || '•' }), t.titulo]); }));
+      abrirModal([
+        h('h2', { text: '✋ Ainda falta' + (faltam.length > 1 ? 'm ' + faltam.length + ' tarefas' : ' 1 tarefa') }),
+        h('p', { class: 'sub', text: 'Você quer voltar e terminar, ou encerrar o dia assim mesmo?' }),
+        lista,
+        h('button', { class: 'botao verde', onclick: function () {
+          fecharModal();
+          var prim = document.querySelector('.tarefa:not(.feita)'); if (prim) prim.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } }, [h('span', { class: 'ico', text: '↩️' }), 'Voltar e terminar']),
+        h('div', { class: 'espaco' }),
+        h('button', { class: 'botao contorno', onclick: function () { fecharModal(); passagemPlantao(); } }, ['Encerrar o dia assim mesmo']),
+        h('p', { class: 'dica', text: 'O que faltar vai aparecer na sua lista amanhã.' })
+      ]);
+      falar('Ainda falta' + (faltam.length > 1 ? 'm ' + faltam.length + ' tarefas' : ' uma tarefa') + '. Quer voltar e terminar, ou encerrar o dia assim mesmo?');
+      return;
+    }
+    passagemPlantao();
+  }
+
+  function passagemPlantao() {
+    var e = S.estado;
+    if (!e.pessoa.bebe || !e.bebe) { perguntarPernoite(); return; }
+    var est = (S.bebeUI && S.bebeUI.estado()) || e.bebe;
+    var resumo = est.resumoTurno || e.bebe.resumoTurno;
+    var txt = h('textarea', { class: 'entrada-txt', placeholder: 'Ex.: mamou bem, dormiu pouco à tarde, assadura melhorou...', maxlength: '500' });
+    var btn = h('button', { class: 'botao verde', onclick: function () {
+      if (!txt.value.trim()) { fecharModal(); perguntarPernoite(); return; }
+      btn.disabled = true;
+      Api.chamar('bebe_registrar', { cpf: S.cpf, tipo: 'PLANTAO', obs: txt.value.trim() }).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { toast(r.erro, 'erro'); return; }
+        if (S.bebeUI) S.bebeUI.atualizar(r);
+        fecharModal(); perguntarPernoite();
+      });
+    } }, [h('span', { class: 'ico', text: '📋' }), 'Enviar e continuar']);
+    abrirModal([
+      h('h2', { text: '📋 Passagem de plantão' }),
+      resumo ? h('div', { class: 'bb-resumo', text: 'No seu turno: ' + BebeUI.resumoTexto(resumo) + '.' }) : null,
+      h('p', { class: 'sub', text: 'Quer deixar um recado para a mãe sobre o ' + est.bebe.nome + '?' }),
+      txt,
+      h('p', { class: 'dica', text: '🎤 Dá para falar usando o microfone do teclado.' }),
+      btn,
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco menor', onclick: function () { fecharModal(); perguntarPernoite(); } }, ['Pular'])
+    ]);
+    falar('Passagem de plantão. Quer deixar um recado para a mãe?');
+  }
+
+  function perguntarPernoite() {
+    if (!S.estado.perguntarPernoite) { registrar('SAIDA', { pernoite: false }); return; }
+    abrirModal([
+      h('h2', { text: '🌙 Você vai dormir aqui hoje?' }),
+      h('p', { class: 'sub', text: 'Isso fica anotado como pernoite.' }),
+      h('button', { class: 'botao verde', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: true }); } }, [h('span', { class: 'ico', text: '🛏️' }), 'Sim, vou dormir aqui']),
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: false }); } }, [h('span', { class: 'ico', text: '🚌' }), 'Não, vou para casa'])
+    ]);
+    falar('Você vai dormir aqui hoje?');
+  }
+
+  function registrar(tipo, extra) {
+    var local = pegarLocal();
+    tirarSelfie(tipo).then(function (foto) {
+      if (!foto) return;
+      enviarPonto(tipo, extra, foto, local);
+    });
+  }
+
+  function enviarPonto(tipo, extra, foto, localP) {
+    carregando('Registrando o ponto...');
+    localP.then(function (loc) {
+      var dados = { cpf: S.cpf, tipo: tipo, foto: foto, pernoite: !!extra.pernoite };
+      if (loc) { dados.lat = loc.lat; dados.lng = loc.lng; dados.precisao = loc.precisao; }
+      return Api.chamar('ponto', dados);
+    }).then(function (r) {
+      pararCarregando();
+      if (!r.ok) {
+        abrirModal([
+          h('h2', { text: '😕 Não deu certo' }),
+          h('p', { class: 'sub', text: r.erro }),
+          r.rede ? h('button', { class: 'botao verde', onclick: function () { fecharModal(); enviarPonto(tipo, extra, foto, Promise.resolve(null)); } }, [h('span', { class: 'ico', text: '🔁' }), 'Tentar de novo']) : null,
+          h('div', { class: 'espaco' }),
+          h('button', { class: 'botao branco', onclick: function () { fecharModal(); recarregar(); } }, ['Fechar'])
+        ]);
+        falar('Não deu certo. ' + r.erro);
+        return;
+      }
+      S.estado = r; desenhar();
+      sucesso(r.batida);
+    });
+  }
+
+  function sucesso(b) {
+    var nome = S.estado.pessoa.nome; var t = limpar($('tela-cheia'));
+    var entrada = b.tipo === 'ENTRADA';
+    t.className = 'tela-cheia ' + (entrada ? 'ok' : 'saida'); t.hidden = false;
+    var titulo = entrada ? 'Entrada registrada!' : 'Saída registrada!';
+    var frase = entrada ? 'Bom trabalho, ' + nome + '!' : 'Até a próxima, ' + nome + '!';
+    var extra = !entrada && b.pendentes ? (b.pendentes > 1 ? 'As ' + b.pendentes + ' tarefas que faltaram vão para amanhã.' : 'A tarefa que faltou vai para amanhã.') : '';
+    t.appendChild(h('div', { class: 'big', text: entrada ? '✅' : '👋' }));
+    t.appendChild(h('h2', { text: titulo }));
+    t.appendChild(h('div', { class: 'hora', text: b.hora }));
+    t.appendChild(h('p', { text: frase }));
+    if (extra) t.appendChild(h('p', { text: extra }));
+    var fechar = function () { t.hidden = true; clearTimeout(timer); };
+    t.appendChild(h('button', { class: 'botao', onclick: fechar }, ['OK']));
+    vibrar([60, 60, 60]);
+    falar(titulo + ' às ' + b.hora.replace(':', ' e ') + '. ' + frase + ' ' + extra);
+    var timer = setTimeout(fechar, 7000);
+  }
+
+  /* ---------- câmera ---------- */
+  var stream = null;
+  function pararCamera() { if (stream) { stream.getTracks().forEach(function (tr) { tr.stop(); }); stream = null; } }
+
+  function reduzirImagem(fonte, larg, alt, espelhar) {
+    var max = 480; var esc = Math.min(1, max / Math.max(larg, 1));
+    var c = document.createElement('canvas'); c.width = Math.round(larg * esc); c.height = Math.round(alt * esc);
+    var ctx = c.getContext('2d');
+    if (espelhar) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(fonte, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.62);
+  }
+  function arquivoParaFoto(arquivo) {
+    return new Promise(function (res) {
+      if (!arquivo) return res(null);
+      var url = URL.createObjectURL(arquivo); var img = new Image();
+      img.onload = function () { var d = reduzirImagem(img, img.naturalWidth, img.naturalHeight, false); URL.revokeObjectURL(url); res(d); };
+      img.onerror = function () { URL.revokeObjectURL(url); res(null); };
+      img.src = url;
+    });
+  }
+
+  function tirarSelfie(tipo) {
+    return new Promise(function (resolver) {
+      var cam = $('camera'), video = $('cam-video'), previa = $('cam-previa'), msg = $('cam-msg'), botoes = $('cam-botoes'), guia = $('cam-guia');
+      $('cam-titulo').textContent = tipo === 'ENTRADA' ? '📸 Selfie da chegada' : '📸 Selfie da saída';
+      $('cam-sub').textContent = 'Coloque o rosto dentro do círculo';
+      cam.hidden = false; previa.hidden = true; msg.hidden = true; video.hidden = false; guia.hidden = false;
+      var terminado = false;
+      function fim(valor) { if (terminado) return; terminado = true; pararCamera(); cam.hidden = true; resolver(valor); }
+      function cancelar() { fim(null); }
+      function mostrarPrevia(foto) {
+        pararCamera(); video.hidden = true; guia.hidden = true; msg.hidden = true;
+        previa.src = foto; previa.hidden = false;
+        $('cam-sub').textContent = 'Ficou boa?';
+        limpar(botoes);
+        botoes.appendChild(h('button', { class: 'botao branco', onclick: function () { iniciar(); } }, ['🔄 Tirar outra']));
+        botoes.appendChild(h('button', { class: 'botao verde', onclick: function () { fim(foto); } }, ['✅ Usar esta']));
+        falar('Ficou boa? Toque em usar esta.');
+      }
+      function modoArquivo() {
+        video.hidden = true; guia.hidden = true; limpar(msg); msg.hidden = false;
+        msg.appendChild(h('div', { text: 'Toque no botão para abrir a câmera e tirar a selfie.' }));
+        msg.appendChild(h('button', { class: 'botao verde', style: 'max-width:320px', onclick: function () { $('cam-arquivo').click(); } }, [h('span', { class: 'ico', text: '📷' }), 'Abrir câmera']));
+        limpar(botoes);
+        botoes.appendChild(h('button', { class: 'botao branco', onclick: cancelar }, ['Cancelar']));
+      }
+      $('cam-arquivo').value = '';
+      $('cam-arquivo').onchange = function (ev) {
+        arquivoParaFoto(ev.target.files && ev.target.files[0]).then(function (f) { if (f) mostrarPrevia(f); else toast('Não consegui ler a foto. Tente de novo.', 'erro'); });
+      };
+      function iniciar() {
+        previa.hidden = true; $('cam-sub').textContent = 'Coloque o rosto dentro do círculo';
+        limpar(botoes);
+        botoes.appendChild(h('button', { class: 'cam-lateral', onclick: cancelar }, ['Cancelar']));
+        botoes.appendChild(h('button', { class: 'disparo', 'aria-label': 'Tirar foto', onclick: function () {
+          if (!video.videoWidth) return;
+          var foto = reduzirImagem(video, video.videoWidth, video.videoHeight, true);
+          vibrar(40); mostrarPrevia(foto);
+        } }));
+        botoes.appendChild(h('span', { class: 'cam-lateral' }));
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { modoArquivo(); return; }
+        video.hidden = false; guia.hidden = false; msg.hidden = true;
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } }, audio: false })
+          .then(function (s) {
+            if (terminado) { s.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+            stream = s; video.srcObject = s; var p = video.play(); if (p && p.catch) p.catch(function () { /* autoplay */ });
+          })
+          .catch(function () { modoArquivo(); });
+      }
+      iniciar();
+      falar('Olhe para a câmera e toque no botão branco.');
+    });
+  }
+
+  /* ---------- janelas ---------- */
+  function abrirModal(filhos) {
+    var c = limpar($('modal-caixa'));
+    filhos.forEach(function (f) { if (f) c.appendChild(f); });
+    $('modal').hidden = false;
+  }
+  function fecharModal() { $('modal').hidden = true; }
+  $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) fecharModal(); });
+
+  var ITENS = [['🥛', 'Leite'], ['☕', 'Café'], ['🍞', 'Pão'], ['🥚', 'Ovos'], ['🍌', 'Frutas'], ['🧈', 'Manteiga'], ['🧀', 'Queijo'], ['🍚', 'Arroz'],
+    ['🍪', 'Biscoito'], ['💧', 'Água'], ['🧻', 'Papel higiênico'], ['🧼', 'Sabão em pó'], ['🧽', 'Detergente'], ['🧴', 'Desinfetante'], ['🗑️', 'Saco de lixo'], ['🐶', 'Ração do cachorro']];
+
+  function janelaAcabou() {
+    var escolhidos = [];
+    var chips = h('div', { class: 'chips' });
+    var btnEnviar = h('button', { class: 'botao verde', disabled: true, onclick: enviar }, ['Enviar']);
+    function atualizar() {
+      btnEnviar.disabled = !escolhidos.length;
+      btnEnviar.textContent = escolhidos.length ? 'Enviar (' + escolhidos.length + ')' : 'Enviar';
+    }
+    function chip(emoji, nome, marcado) {
+      var c = h('button', { class: 'chip' + (marcado ? ' sel' : ''), onclick: function () {
+        var i = escolhidos.indexOf(nome);
+        if (i >= 0) { escolhidos.splice(i, 1); c.classList.remove('sel'); } else { escolhidos.push(nome); c.classList.add('sel'); }
+        atualizar();
+      } }, [h('span', { class: 'e', text: emoji }), nome]);
+      return c;
+    }
+    ITENS.forEach(function (it) { chips.appendChild(chip(it[0], it[1], false)); });
+    var campo = h('input', { class: 'entrada-txt', placeholder: 'Outra coisa...', maxlength: '60' });
+    function adicionar() {
+      var v = campo.value.trim(); if (!v) return;
+      if (escolhidos.indexOf(v) < 0) { escolhidos.push(v); chips.appendChild(chip('🛒', v, true)); }
+      campo.value = ''; atualizar();
+    }
+    campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') adicionar(); });
+    function enviar() {
+      if (campo.value.trim()) adicionar();
+      if (!escolhidos.length) return;
+      btnEnviar.disabled = true;
+      Api.chamar('acabou', { cpf: S.cpf, itens: escolhidos }).then(function (r) {
+        if (!r.ok) { btnEnviar.disabled = false; toast(r.erro, 'erro'); return; }
+        fecharModal();
+        var m = r.novos ? 'Avisado! A Gabi vai ver na lista de compras.' : 'Isso já estava na lista de compras.';
+        toast('✅ ' + m); falar(m);
+      });
+    }
+    abrirModal([
+      h('h2', { text: '🛒 O que acabou?' }),
+      h('p', { class: 'sub', text: 'Toque no que acabou ou está quase no fim.' }),
+      chips,
+      h('div', { class: 'linha-add' }, [campo, h('button', { class: 'botao branco', onclick: adicionar }, ['➕'])]),
+      btnEnviar,
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco menor', onclick: fecharModal }, ['Fechar'])
+    ]);
+    falar('O que acabou? Toque no que acabou e depois em enviar.');
+  }
+
+  function janelaProblema() {
+    var tipo = null, foto = null;
+    var TIPOS = [['🔧', 'Quebrou'], ['🤒', 'Criança'], ['🐶', 'Cachorro'], ['🧴', 'Faltou material'], ['💬', 'Outro']];
+    var chips = h('div', { class: 'chips' });
+    TIPOS.forEach(function (tp) {
+      var c = h('button', { class: 'chip', onclick: function () {
+        tipo = tp[1]; Array.prototype.forEach.call(chips.children, function (x) { x.classList.remove('sel'); }); c.classList.add('sel');
+      } }, [h('span', { class: 'e', text: tp[0] }), tp[1]]);
+      chips.appendChild(c);
+    });
+    var texto = h('textarea', { class: 'entrada-txt', placeholder: 'Conte o que aconteceu...', maxlength: '500' });
+    var previa = h('img', { class: 'previa-foto', alt: 'Foto', hidden: true });
+    var btnFoto = h('button', { class: 'botao branco menor', onclick: function () { $('foto-problema').value = ''; $('foto-problema').click(); } }, [h('span', { class: 'ico', text: '📷' }), 'Tirar foto (se quiser)']);
+    $('foto-problema').onchange = function (ev) {
+      arquivoParaFoto(ev.target.files && ev.target.files[0]).then(function (f) { if (f) { foto = f; previa.src = f; previa.hidden = false; } });
+    };
+    var btnEnviar = h('button', { class: 'botao verde', onclick: function () {
+      if (!texto.value.trim() && !foto) { toast('Escreva o que aconteceu ou tire uma foto.', 'erro'); return; }
+      btnEnviar.disabled = true;
+      Api.chamar('problema', { cpf: S.cpf, tipo: tipo || 'Outro', texto: texto.value.trim(), foto: foto }).then(function (r) {
+        if (!r.ok) { btnEnviar.disabled = false; toast(r.erro, 'erro'); return; }
+        fecharModal(); toast('✅ Avisado! A Gabi e o Carlos vão ver.'); falar('Avisado!');
+      });
+    } }, ['Enviar aviso']);
+    abrirModal([
+      h('h2', { text: '⚠️ Avisar um problema' }),
+      h('p', { class: 'sub', text: 'O que aconteceu?' }),
+      chips, texto,
+      h('p', { class: 'dica', text: '🎤 Dica: dá para falar em vez de escrever, usando o microfone do teclado.' }),
+      previa, btnFoto,
+      h('div', { class: 'espaco' }),
+      btnEnviar,
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco menor', onclick: fecharModal }, ['Fechar'])
+    ]);
+  }
+
+  /* ---------- eventos ---------- */
+  $('cpf').addEventListener('input', function () { this.value = mascaraCpf(this.value); });
+  $('cpf').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') entrar(this.value); });
+  $('btn-entrar').addEventListener('click', function () { entrar($('cpf').value); });
+  $('btn-trocar').addEventListener('click', function () {
+    abrirModal([
+      h('h2', { text: 'Trocar de pessoa?' }),
+      h('p', { class: 'sub', text: 'Use isso só se outra pessoa for usar este celular.' }),
+      h('button', { class: 'botao laranja', onclick: function () {
+        try { localStorage.removeItem('casa_cpf'); } catch (e) { /* nada */ }
+        S.cpf = null; S.estado = null; S.bebeUI = null; limpar($('area-bebe')); fecharModal(); telaCpf();
+      } }, ['Sim, trocar']),
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco', onclick: fecharModal }, ['Não'])
+    ]);
+  });
+  $('btn-terminar').addEventListener('click', terminarDia);
+  $('btn-acabou').addEventListener('click', janelaAcabou);
+  $('btn-problema').addEventListener('click', janelaProblema);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') recarregar(); });
+  setInterval(function () { if (S.estado && S.estado.pessoa.bebe) recarregar(); }, 60 * 1000);
+  setInterval(function () { if (!S.estado || !S.estado.pessoa.bebe) recarregar(); }, 5 * 60 * 1000);
+
+  if (Api.demo) {
+    $('faixa-demo').hidden = false;
+    $('zerar-demo').addEventListener('click', function () {
+      if (!confirmarSimples('Apagar todos os dados de demonstração deste aparelho?')) return;
+      Demo.zerar(); try { localStorage.removeItem('casa_cpf'); } catch (e) { /* nada */ } location.reload();
+    });
+  }
+  function confirmarSimples(t) { try { return window.confirm(t); } catch (e) { return true; } }
+
+  /* ---------- início ---------- */
+  var salvo = null; try { salvo = localStorage.getItem('casa_cpf'); } catch (e) { /* nada */ }
+  if (salvo) { carregando('Entrando...'); entrar(salvo, true); }
+  else telaCpf();
+})();
+</script>
+</body>
+</html>
