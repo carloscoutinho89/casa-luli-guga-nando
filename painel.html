@@ -183,10 +183,10 @@
 <div id="toast" class="toast" hidden></div>
 <div id="folha"></div>
 
-<script src="config.js?v=4"></script>
-<script src="logica.js?v=4"></script>
-<script src="api.js?v=4"></script>
-<script src="bebe-ui.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="logica.js?v=5"></script>
+<script src="api.js?v=5"></script>
+<script src="bebe-ui.js?v=5"></script>
 <script>
 (function () {
   'use strict';
@@ -286,6 +286,38 @@
     ({ hoje: abaHoje, bebe: abaBebe, ponto: abaPonto, rotina: abaRotina, recados: abaRecados, compras: abaCompras, equipe: abaEquipe, ajustes: abaAjustes })[S.aba](c);
   }
 
+  /* ---------- ponto fora do local: aprovação ---------- */
+  function blocoAprovacao(b, depois) {
+    if (!b.aprovacao) return null;
+    var cor = { PENDENTE: 'c-vermelho', APROVADO: 'c-verde', RECUSADO: 'c-laranja' }[b.aprovacao], nome = { PENDENTE: '🚩 Aguardando aprovação', APROVADO: '✅ Aprovado', RECUSADO: '✖ Não aprovado' }[b.aprovacao];
+    function decidir(v) {
+      chamar('admin_salvar', { tabela: 'Ponto', registro: { id: b.id, aprovacao: v } }).then(function (r) {
+        if (!r.ok) return toast(r.erro, true);
+        toast(v === 'APROVADO' ? 'Ponto aprovado.' : 'Marcado como não aprovado.'); if (depois) depois(); carregar(true);
+      });
+    }
+    return h('div', { style: 'margin-top:6px' }, [
+      h('span', { class: 'chip ' + cor, text: nome }),
+      h('div', { class: 'peq', style: 'margin:4px 0', text: 'Motivo: ' + (b.justificativa || 'não informado') }),
+      h('div', { class: 'linha' }, [
+        b.aprovacao !== 'APROVADO' ? h('button', { class: 'btn mini prim', onclick: function () { decidir('APROVADO'); } }, ['✅ Aprovar']) : null,
+        b.aprovacao !== 'RECUSADO' ? h('button', { class: 'btn mini', onclick: function () { decidir('RECUSADO'); } }, ['✖ Não aprovar']) : null
+      ])
+    ]);
+  }
+  function cartaoAprovacoes(lista) {
+    return h('div', { class: 'cartao', id: 'aprovacoes', style: 'border:2px solid #d9480f' }, [h('h3', { text: '🚩 Ponto fora de casa para aprovar (' + lista.length + ')' })].concat(lista.map(function (b) {
+      var rot = b.tipo === 'SAIDA' ? 'Saída' : 'Entrada', nome = nomeDe(b.funcionaria);
+      return h('div', { style: 'border-top:1px solid #f0ece5;margin-top:10px;padding-top:8px' }, [
+        h('div', { class: 'linha' }, [h('b', { text: nome + ' · ' + rot + ' ' + b.dataBr + ' às ' + b.hora }), textoLocal(b)]),
+        h('div', { class: 'linha' }, [
+          b.foto ? h('button', { class: 'foto-btn', onclick: function () { verFoto(b.foto, rot + ' de ' + nome + ' às ' + b.hora); } }, ['📷 selfie']) : null,
+          b.lat ? h('a', { href: 'https://maps.google.com/?q=' + encodeURIComponent(b.lat + ',' + b.lng), target: '_blank', rel: 'noopener', text: 'ver no mapa' }) : null]),
+        blocoAprovacao(b)
+      ]);
+    })));
+  }
+
   /* ---------- HOJE ---------- */
   function abaHoje(c) {
     var r = S.dados;
@@ -299,6 +331,7 @@
         ]), h('span', { class: 'suave', text: 'ver ›' })]);
       c.appendChild(al);
     }
+    if (r.aprovacoes && r.aprovacoes.length) c.insertBefore(cartaoAprovacoes(r.aprovacoes), c.firstChild);
     if (r.bebe) c.appendChild(cartaoBebeHoje(r.bebe));
     var hojeRecados = r.recados.filter(function (x) { return x.data === r.resumo.hoje; });
     if (hojeRecados.length) {
@@ -632,6 +665,7 @@
       tile(String(t.pernoites), 'pernoites'),
       t.tarefasTotal ? tile(Math.round(t.tarefasFeitas / t.tarefasTotal * 100) + '%', 'tarefas feitas (' + t.tarefasFeitas + '/' + t.tarefasTotal + ')') : null,
       t.semSaida ? tile(String(t.semSaida), 'dias sem saída', 'neg') : null,
+      t.aprovar ? tile('🚩 ' + t.aprovar, 'dias para aprovar', 'neg') : null,
       t.fora ? tile(String(t.fora), 'pontos fora de casa', 'neg') : null
     ]));
     if (!f.pessoa.entrada || !f.pessoa.saida) alvo.appendChild(h('div', { class: 'cartao alerta peq', text: 'Sem horário combinado no cadastro: atrasos e extras não são calculados. Ajuste na aba Equipe.' }));
@@ -644,7 +678,8 @@
       if (d.status !== 'TRABALHOU' && d.status !== 'FOLGA' || !d.batidas.length) obs.push(chipStatus(d));
       if (d.atraso) obs.push(h('span', { class: 'chip c-vermelho', text: 'atraso ' + d.atraso + 'min' }));
       if (d.pernoite) obs.push(h('span', { class: 'chip c-azul', text: '🌙' }));
-      if (d.foraDeCasa) obs.push(h('span', { class: 'chip c-vermelho', text: '📍fora' }));
+      if (d.aguardaAprovacao) obs.push(h('span', { class: 'chip c-vermelho', text: '🚩 aprovar' }));
+      if (d.foraDeCasa) obs.push(h('span', { class: 'chip ' + (d.aguardaAprovacao ? 'c-vermelho' : 'c-cinza'), text: '📍fora' }));
       if (d.batidas.some(function (b) { return (b.entrada && b.entrada.manual) || (b.saida && b.saida.manual); })) obs.push(h('span', { class: 'chip c-cinza', text: '✍' }));
       if (d.tarefas.length) obs.push(h('span', { class: 'chip ' + (d.tarefasFeitas === d.tarefas.length ? 'c-verde' : 'c-laranja'), text: '📋 ' + d.tarefasFeitas + '/' + d.tarefas.length }));
       var cls = 'clic' + (d.diaSemana === 0 || d.diaSemana === 6 ? ' fds' : '');
@@ -675,6 +710,7 @@
           h('figcaption', null, [h('b', { text: par[0] + ' ' + bt.hora }), h('br'), textoLocal(bt),
             bt.lat ? h('a', { href: 'https://maps.google.com/?q=' + encodeURIComponent(bt.lat + ',' + bt.lng), target: '_blank', rel: 'noopener', text: ' ver no mapa' }) : null,
             bt.obs ? h('div', { text: bt.obs }) : null,
+            blocoAprovacao(bt, function () { fecharModal(); buscarFolha(); }),
             h('button', { class: 'btn mini perigo', style: 'margin-top:4px', onclick: function () { apagarBatida(bt); } }, ['Apagar'])])]);
         if (bt.foto) carregarFoto(bt.foto, img);
         fotos.appendChild(fig);
@@ -754,6 +790,10 @@
       if (d.pernoite) obs.push('Pernoite');
       if (d.batidas.some(function (b) { return (b.entrada && b.entrada.manual) || (b.saida && b.saida.manual); })) obs.push('Lançamento manual');
       if (d.ausenciaObs) obs.push(d.ausenciaObs);
+      d.batidas.forEach(function (b) { [['Entrada', b.entrada], ['Saída', b.saida]].forEach(function (x) {
+        var y = x[1]; if (!y || !y.aprovacao) return;
+        obs.push((y.aprovacao === 'PENDENTE' ? '🚩 ' : '') + x[0] + (y.local === 'fora' ? ' fora do local' : ' sem localização') + ': ' + y.justificativa + ' (' + { PENDENTE: 'AGUARDANDO APROVAÇÃO', APROVADO: 'aprovado', RECUSADO: 'não aprovado' }[y.aprovacao] + ')');
+      }); });
       var ent = d.batidas.map(function (b) { return b.entrada ? b.entrada.hora : ''; }).join(' / ');
       var sai = d.batidas.map(function (b) { return b.saida ? b.saida.hora : ''; }).join(' / ');
       tb.appendChild(h('tr', { class: d.diaSemana === 0 || d.diaSemana === 6 ? 'fds' : '' }, [

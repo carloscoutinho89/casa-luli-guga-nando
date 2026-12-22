@@ -17,7 +17,7 @@ var Logica = (function () {
     Equipe: ['id', 'nome', 'cpf', 'funcao', 'dias', 'entrada', 'saida', 'intervalo', 'pernoite', 'checklist', 'ativa', 'bebe', 'nome_completo'],
     Tarefas: ['id', 'funcionaria', 'quando', 'titulo', 'detalhe', 'emoji', 'ordem', 'ativa'],
     Checklist: ['id', 'data', 'funcionaria', 'tarefa', 'titulo', 'detalhe', 'emoji', 'origem', 'feito', 'hora_feito', 'transferida'],
-    Ponto: ['id', 'data', 'funcionaria', 'tipo', 'hora', 'momento', 'foto', 'lat', 'lng', 'precisao', 'distancia_m', 'pernoite', 'pendentes', 'manual', 'obs', 'registrado_em'],
+    Ponto: ['id', 'data', 'funcionaria', 'tipo', 'hora', 'momento', 'foto', 'lat', 'lng', 'precisao', 'distancia_m', 'pernoite', 'pendentes', 'manual', 'obs', 'registrado_em', 'justificativa', 'aprovacao'],
     Recados: ['id', 'data', 'para', 'texto', 'criado_em'],
     Compras: ['id', 'item', 'pedido_por', 'data', 'hora', 'status'],
     Ocorrencias: ['id', 'data', 'hora', 'funcionaria', 'tipo', 'texto', 'foto', 'status'],
@@ -236,9 +236,19 @@ var Logica = (function () {
     if (!d.foto) throw erro('Falta a selfie. Tire a foto para bater o ponto.');
     var agora = env.agora(); var hora = fmtHora(agora);
     var data = tipo === 'ENTRADA' ? fmtData(agora) : aberto.data;
+    // fora do local (ou sem localização): não bloqueia, mas pede justificativa e fica para a família aprovar
+    var cfg = config(env); var dist = '', motivoLocal = '', justificativa = '';
+    if (cfg.casa_lat && cfg.casa_lng) {
+      if (d.lat && d.lng) {
+        dist = String(distanciaM(+d.lat, +d.lng, +cfg.casa_lat, +cfg.casa_lng));
+        if (+dist > (+cfg.raio_m || 150)) motivoLocal = 'FORA';
+      } else motivoLocal = 'SEM_LOCAL';
+    }
+    if (motivoLocal) {
+      justificativa = String(d.justificativa || '').trim().slice(0, 300);
+      if (justificativa.length < 3) return { ok: false, precisaJustificar: motivoLocal, distancia: dist === '' ? null : +dist, erro: 'Escreva o motivo de bater o ponto fora de casa.' };
+    }
     var fotoId = env.fotos.salvar(d.foto, data + '_' + hora.replace(':', 'h') + '_' + pessoa.nome + '_' + tipo);
-    var cfg = config(env); var dist = '';
-    if (d.lat && d.lng && cfg.casa_lat && cfg.casa_lng) dist = String(distanciaM(+d.lat, +d.lng, +cfg.casa_lat, +cfg.casa_lng));
     var pendentes = '';
     if (tipo === 'SAIDA' && sim(pessoa.checklist)) {
       pendentes = String(env.db.all('Checklist').filter(function (r) {
@@ -250,10 +260,10 @@ var Logica = (function () {
       id: novoId('p'), data: data, funcionaria: pessoa.id, tipo: tipo, hora: hora, momento: momento, foto: fotoId,
       lat: d.lat ? String(d.lat) : '', lng: d.lng ? String(d.lng) : '', precisao: d.precisao ? String(Math.round(d.precisao)) : '',
       distancia_m: dist, pernoite: tipo === 'SAIDA' && d.pernoite ? 'SIM' : '', pendentes: pendentes, manual: '', obs: '',
-      registrado_em: fmtCompleto(agora)
+      registrado_em: fmtCompleto(agora), justificativa: justificativa, aprovacao: motivoLocal ? 'PENDENTE' : ''
     });
     var estado = estadoFuncionaria(env, pessoa);
-    estado.batida = { tipo: tipo, hora: hora, pendentes: +pendentes || 0 };
+    estado.batida = { tipo: tipo, hora: hora, pendentes: +pendentes || 0, aguardaAprovacao: !!motivoLocal };
     return estado;
   }
 
@@ -316,7 +326,7 @@ var Logica = (function () {
     if (dist !== null) local = dist <= (+cfg.raio_m || 150) ? 'casa' : 'fora';
     else if (p.lat) local = 'sem_casa';
     return { id: p.id, hora: p.hora, foto: p.foto || '', local: local, distancia: dist, manual: sim(p.manual), obs: p.obs || '',
-      lat: p.lat || '', lng: p.lng || '', precisao: p.precisao || '', registrado: p.registrado_em || '',
+      lat: p.lat || '', lng: p.lng || '', precisao: p.precisao || '', registrado: p.registrado_em || '', justificativa: p.justificativa || '', aprovacao: p.aprovacao || '',
       pernoite: sim(p.pernoite), pendentes: p.pendentes === '' ? null : +p.pendentes };
   }
 
@@ -362,6 +372,7 @@ var Logica = (function () {
       programado: programado, status: status, batidas: batidas,
       trabalhado: trabalhado, previsto: previsto, intervalo: interv, atraso: atraso, extra: extra, menos: menos,
       pernoite: pares.some(function (p) { return p.s && sim(p.s.pernoite); }),
+      aguardaAprovacao: batidas.some(function (b) { return (b.entrada && b.entrada.aprovacao === 'PENDENTE') || (b.saida && b.saida.aprovacao === 'PENDENTE'); }),
       foraDeCasa: batidas.some(function (b) { return (b.entrada && b.entrada.local === 'fora') || (b.saida && b.saida.local === 'fora'); }),
       ausenciaObs: ausencia ? (ausencia.obs || '') : ''
     };
@@ -377,7 +388,7 @@ var Logica = (function () {
     var aus = env.db.all('Ausencias').filter(function (a) { return a.funcionaria === pessoa.id; });
     var check = env.db.all('Checklist').filter(function (r) { return r.funcionaria === pessoa.id && r.data.slice(0, 7) === mes; });
     var n = ultimoDiaMes(mes); var dias = [];
-    var tot = { trabalhado: 0, previsto: 0, atraso: 0, extra: 0, menos: 0, diasTrab: 0, faltas: 0, pernoites: 0, atrasos: 0, semSaida: 0, fora: 0, tarefasFeitas: 0, tarefasTotal: 0 };
+    var tot = { trabalhado: 0, previsto: 0, atraso: 0, extra: 0, menos: 0, diasTrab: 0, faltas: 0, pernoites: 0, atrasos: 0, semSaida: 0, fora: 0, aprovar: 0, tarefasFeitas: 0, tarefasTotal: 0 };
     for (var i = 1; i <= n; i++) {
       var data = mes + '-' + pad(i);
       if (data > hoje) break;
@@ -395,6 +406,7 @@ var Logica = (function () {
       if (dia.status === 'SEM_SAIDA') tot.semSaida++;
       if (dia.pernoite) tot.pernoites++;
       if (dia.foraDeCasa) tot.fora++;
+      if (dia.aguardaAprovacao) tot.aprovar++;
       tot.tarefasFeitas += dia.tarefasFeitas; tot.tarefasTotal += tarefas.length;
       dias.push(dia);
     }
@@ -440,6 +452,9 @@ var Logica = (function () {
     return {
       ok: true, bebe: bebe,
       resumo: resumoHoje(env),
+      aprovacoes: env.db.all('Ponto').filter(function (p) { return p.aprovacao === 'PENDENTE'; }).map(function (p) {
+        var o = infoBatida(p, config(env)); o.tipo = p.tipo; o.funcionaria = p.funcionaria; o.dataBr = dataBr(p.data); return o;
+      }),
       equipe: env.db.all('Equipe'),
       tarefas: env.db.all('Tarefas').map(function (t) { var o = semCpf(t, true); o.quandoTexto = descreverQuando(t.quando); return o; }),
       config: config(env),
@@ -836,10 +851,9 @@ var Logica = (function () {
         'Deixar 3 potes tampados na geladeira: massa, frango e queijo.',
         'Massa: 100 g de goma de tapioca, peneirada.',
         'Frango: 100 g já cozido, temperado e bem desfiado (150 g de peito cru).',
-        'Queijo Minas: 60 g ralado no ralo grosso.',
-        'Antes de sair: pôr 250 g de feijão de molho em bastante água, na geladeira, para a sopa de terça.'
+        'Queijo Minas: 60 g ralado no ralo grosso.'
       ]),
-      j(2, 'sopa de feijão com carne', [
+      j(3, 'sopa de feijão com carne', [
         'Deixar a sopa pronta na panela, tampada, na geladeira.',
         'Separar: feijão de molho, 400 g de acém em cubos, 2 cenouras, 1 batata, 1 cebola, 2 dentes de alho, extrato de tomate, louro e 50 g de macarrão pequeno.',
         'Dourar bem a carne com 1 colher de azeite na panela de pressão. Juntar cebola, alho e 1 colher de extrato de tomate.',
@@ -853,7 +867,7 @@ var Logica = (function () {
         'Deixar esfriar um pouco e guardar na geladeira.',
         'Antes de sair: se as coxas de frango estiverem congeladas, passar para a geladeira.'
       ]),
-      j(3, 'coxas de frango com macarrão', [
+      j(4, 'coxas de frango com macarrão', [
         'Deixar o frango e o macarrão prontos, em potes separados, na geladeira.',
         'Temperar 4 coxas com alho, limão e pouco sal. Deixar 30 minutos na geladeira.',
         'Assar a 200 graus por uns 45 minutos, virando na metade, até dourar.',
@@ -862,12 +876,13 @@ var Logica = (function () {
         'Misturar o macarrão com molho de tomate simples, para não ressecar.',
         'Deixar esfriar um pouco e guardar na geladeira.'
       ]),
-      j(4, 'cuscuz com ovo mexido e queijo', [
+      j(2, 'cuscuz com ovo mexido e queijo', [
         'Deixar na geladeira: a cuscuzeira montada, os ovos e o queijo.',
         'Cuscuz: misturar 100 g de flocão, 1 pitada de sal e 120 ml de água. Descansar 10 minutos.',
         'Pôr o cuscuz na cuscuzeira, tampar e guardar na geladeira.',
         'Ovos: quebrar 2 ovos hoje mesmo, em um potinho tampado, na geladeira.',
-        'Queijo Minas: 60 g ralado no ralo grosso, em pote na geladeira.'
+        'Queijo Minas: 60 g ralado no ralo grosso, em pote na geladeira.',
+        'Antes de sair: pôr 250 g de feijão de molho em bastante água, na geladeira, para a sopa de quarta.'
       ])
     ];
   }
@@ -895,10 +910,10 @@ var Logica = (function () {
       t('TODO_DIA', '🧽', 'Passar pano no chão', ''),
       t('TODO_DIA', '📦', 'Cada coisa no seu lugar', 'Recolher o que ficou fora do lugar (tesoura, brinquedos, papéis) e guardar onde mora.'),
       t('TODO_DIA', '👟', 'Olhar os sapatos', 'Ver os sapatos mais usados (tênis da escola e do esporte). Limpar os sujos, deixar secar e guardar.'),
-      t('DIAS:1,4', '👕', 'Lavar roupa (lavagem principal)', 'Recolher, lavar e estender.'),
+      t('DIAS:1,4', '👕', 'Lavar roupa (lavagem principal)', 'Recolher, lavar e estender, para ter roupa seca para passar no dia seguinte.'),
       t('DIAS:1', '🛋️', 'Sala caprichada', 'Móveis, estantes, enfeites, mesas, aparadores, portas e rodapés.'),
       t('DIAS:2', '🚿', 'Lavar os banheiros e o lavabo', 'Banheiro do casal, banheiro das crianças e lavabo.'),
-      t('DIAS:2', '🛏️', 'Trocar lençóis e toalhas', 'A Solange ajuda na troca.'),
+      t('DIAS:2', '🛏️', 'Trocar lençóis e toalhas', ''),
       t('DIAS:2,5', '👔', 'Passar roupa e guardar', 'Passar e guardar nas gavetas e guarda-roupas.'),
       t('DIAS:3', '🛏️', 'Quarto do casal caprichado', 'Móveis, cabeceira, criados, espelhos, portas e rodapés.'),
       t('DIAS:3', '🧸', 'Quarto das crianças caprichado', 'Móveis, cabeceiras, criados, espelhos, portas e rodapés.'),

@@ -12,7 +12,7 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
 <title>Casa de Luli, Guga e Nando</title>
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=5">
 </head>
 <body>
 <div id="faixa-demo" class="faixa-demo" hidden>
@@ -82,10 +82,10 @@
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="foto-problema" accept="image/*" capture="environment" hidden>
 
-<script src="config.js?v=4"></script>
-<script src="logica.js?v=4"></script>
-<script src="api.js?v=4"></script>
-<script src="bebe-ui.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="logica.js?v=5"></script>
+<script src="api.js?v=5"></script>
+<script src="bebe-ui.js?v=5"></script>
 <script>
 (function () {
   'use strict';
@@ -335,7 +335,7 @@
           if (feito) return; feito = true; clearTimeout(timer);
           res({ lat: p.coords.latitude, lng: p.coords.longitude, precisao: p.coords.accuracy });
         }, function () { if (feito) return; feito = true; clearTimeout(timer); res(null); },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 5000 });
       } catch (e) { feito = true; clearTimeout(timer); res(null); }
     });
   }
@@ -417,11 +417,12 @@
   function enviarPonto(tipo, extra, foto, localP) {
     carregando('Registrando o ponto...');
     localP.then(function (loc) {
-      var dados = { cpf: S.cpf, tipo: tipo, foto: foto, pernoite: !!extra.pernoite };
+      var dados = { cpf: S.cpf, tipo: tipo, foto: foto, pernoite: !!extra.pernoite, justificativa: extra.justificativa || '' };
       if (loc) { dados.lat = loc.lat; dados.lng = loc.lng; dados.precisao = loc.precisao; }
       return Api.chamar('ponto', dados);
     }).then(function (r) {
       pararCarregando();
+      if (r.precisaJustificar) { pedirJustificativa(r, tipo, extra, foto, localP); return; }
       if (!r.ok) {
         abrirModal([
           h('h2', { text: '😕 Não deu certo' }),
@@ -438,6 +439,39 @@
     });
   }
 
+  function pedirJustificativa(r, tipo, extra, foto, localP) {
+    var sem = r.precisaJustificar === 'SEM_LOCAL', motivo = '';
+    var OPCOES = (sem ? [['📍', 'Estou na casa, o celular não mostrou o local']] : []).concat([['✈️', 'Viagem com a família'], ['🏡', 'Casa do sogro do Carlos'], ['🧒', 'Saí com as crianças'], ['🛒', 'Compra ou serviço para a casa']]);
+    var txt = h('textarea', { class: 'entrada-txt', placeholder: 'Ou escreva o motivo aqui...', maxlength: '250' });
+    var btn = h('button', { class: 'botao verde', disabled: true, onclick: function () {
+      var j = [motivo, txt.value.trim()].filter(Boolean).join('. ');
+      if (j.length < 3) return;
+      fecharModal(); enviarPonto(tipo, Object.assign({}, extra, { justificativa: j }), foto, localP);
+    } }, [h('span', { class: 'ico', text: '✅' }), 'Enviar e bater o ponto']);
+    function conferir() { btn.disabled = !motivo && txt.value.trim().length < 3; }
+    txt.addEventListener('input', conferir);
+    var chips = h('div', { class: 'chips' });
+    OPCOES.forEach(function (o) {
+      var c = h('button', { class: 'chip', onclick: function () {
+        var era = motivo === o[1]; motivo = era ? '' : o[1];
+        Array.prototype.forEach.call(chips.children, function (x) { x.classList.remove('sel'); }); if (!era) c.classList.add('sel');
+        conferir();
+      } }, [h('span', { class: 'e', text: o[0] }), o[1]]);
+      chips.appendChild(c);
+    });
+    var titulo = sem ? 'O celular não mostrou onde você está' : 'Você está longe de casa';
+    abrirModal([
+      h('h2', { text: '📍 ' + titulo }),
+      h('p', { class: 'sub', text: 'Pode bater o ponto mesmo assim. Só diga o motivo, para o Carlos ou a Gabi aprovarem.' }),
+      chips, txt,
+      h('p', { class: 'dica', text: '🎤 Dá para falar usando o microfone do teclado.' }),
+      btn,
+      h('div', { class: 'espaco' }),
+      h('button', { class: 'botao branco menor', onclick: fecharModal }, ['Cancelar'])
+    ]);
+    falar(titulo + '. Pode bater o ponto mesmo assim. Toque no motivo e depois em enviar.');
+  }
+
   function sucesso(b) {
     var nome = S.estado.pessoa.nome; var t = limpar($('tela-cheia'));
     var entrada = b.tipo === 'ENTRADA';
@@ -445,6 +479,7 @@
     var titulo = entrada ? 'Entrada registrada!' : 'Saída registrada!';
     var frase = entrada ? 'Bom trabalho, ' + nome + '!' : 'Até a próxima, ' + nome + '!';
     var extra = !entrada && b.pendentes ? (b.pendentes > 1 ? 'As ' + b.pendentes + ' tarefas que faltaram vão para amanhã.' : 'A tarefa que faltou vai para amanhã.') : '';
+    if (b.aguardaAprovacao) extra = (extra ? extra + ' ' : '') + 'O motivo foi enviado para aprovação.';
     t.appendChild(h('div', { class: 'big', text: entrada ? '✅' : '👋' }));
     t.appendChild(h('h2', { text: titulo }));
     t.appendChild(h('div', { class: 'hora', text: b.hora }));
