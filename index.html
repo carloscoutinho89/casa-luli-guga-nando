@@ -397,13 +397,13 @@
   function perguntarPernoite() {
     if (!S.estado.perguntarPernoite) { registrar('SAIDA', { pernoite: !!S.estado.dormiuAqui }); return; }
     abrirModal([
-      h('h2', { text: '🌙 Você vai dormir aqui hoje?' }),
-      h('p', { class: 'sub', text: 'Se for dormir aqui, não precisa bater a saída hoje.' }),
-      h('button', { class: 'botao verde', onclick: function () { avisoPernoite(); } }, [h('span', { class: 'ico', text: '🛏️' }), 'Sim, vou dormir aqui']),
+      h('h2', { text: '🌙 Onde você vai dormir hoje?' }),
+      h('p', { class: 'sub', text: 'Toque em uma das duas opções.' }),
+      h('button', { class: 'botao verde', onclick: function () { avisoPernoite(); } }, [h('span', { class: 'ico', text: '🛏️' }), h('span', null, ['DORMIR NO TRABALHO', h('small', { text: 'Bate a saída só amanhã' })])]),
       h('div', { class: 'espaco' }),
-      h('button', { class: 'botao branco', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: false }); } }, [h('span', { class: 'ico', text: '🚌' }), 'Não, vou para casa'])
+      h('button', { class: 'botao branco', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: false }); } }, [h('span', { class: 'ico', text: '🚌' }), h('span', null, ['IR PARA MINHA CASA', h('small', { text: 'Bate a saída agora' })])])
     ]);
-    falar('Você vai dormir aqui hoje?');
+    falar('Onde você vai dormir hoje? No trabalho, ou na sua casa?');
   }
 
   function avisoPernoite() {
