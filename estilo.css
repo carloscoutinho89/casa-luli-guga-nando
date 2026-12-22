@@ -144,3 +144,17 @@ textarea.entrada-txt { min-height: 110px; resize: vertical; }
 .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); width: calc(100% - 32px); max-width: 528px; z-index: 50;
   background: #1d2722; color: #fff; border-radius: 16px; padding: 14px 16px; font-size: 18px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .toast.erro { background: var(--vermelho); }
+
+/* jantar do dia */
+.jantar { background: #fff; border: 3px solid var(--verde); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: var(--sombra); }
+.jt-topo { display: flex; gap: 12px; align-items: flex-start; }
+.jt-topo .ico { font-size: 36px; line-height: 1.1; }
+.jt-topo .txt { flex: 1; min-width: 0; }
+.jt-topo b { display: block; font-size: 16px; color: var(--verde-escuro); text-transform: uppercase; letter-spacing: .5px; }
+.jt-topo strong { display: block; font-size: 25px; line-height: 1.2; }
+.jantar p { font-size: 19px; margin: 10px 0 0; }
+.jantar .botao { margin-top: 12px; }
+.passos { list-style: none; counter-reset: p; padding: 0; margin: 14px 0; }
+.passos li { counter-increment: p; display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 8px; font-size: 19px; }
+.passos li::before { content: counter(p); flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--verde); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.passos li span { flex: 1; }

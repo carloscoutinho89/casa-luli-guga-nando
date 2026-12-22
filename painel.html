@@ -183,10 +183,10 @@
 <div id="toast" class="toast" hidden></div>
 <div id="folha"></div>
 
-<script src="config.js"></script>
-<script src="logica.js"></script>
-<script src="api.js"></script>
-<script src="bebe-ui.js"></script>
+<script src="config.js?v=3"></script>
+<script src="logica.js?v=3"></script>
+<script src="api.js?v=3"></script>
+<script src="bebe-ui.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -740,7 +740,7 @@
     alvo.appendChild(h('div', { class: 'cab' }, [
       h('div', null, [h('b', { text: 'Empregador(a): ' }), cfg.empregador || '________________________']),
       h('div', null, [h('b', { text: 'Endereço: ' }), cfg.endereco || '________________________']),
-      h('div', null, [h('b', { text: 'Empregada: ' }), p.nome]),
+      h('div', null, [h('b', { text: 'Empregada: ' }), p.nome_completo || p.nome]),
       h('div', null, [h('b', { text: 'CPF: ' }), cpfFmt(p.cpf)]),
       h('div', null, [h('b', { text: 'Função: ' }), p.funcao || '']),
       h('div', null, [h('b', { text: 'Jornada: ' }), diasTexto(p.dias) + (p.entrada ? ', ' + p.entrada + ' às ' + p.saida : '') + (+p.intervalo ? ', intervalo ' + p.intervalo + ' min' : '')])
@@ -766,7 +766,7 @@
     alvo.appendChild(h('table', null, [h('thead', null, [h('tr', null, ['Dia', 'Sem.', 'Entrada', 'Intervalo', 'Saída', 'Horas', 'Extra', 'Observação'].map(function (x) { return h('th', { text: x }); }))]), tb]));
     alvo.appendChild(h('div', { class: 'tot', text: 'Totais: ' + t.diasTrab + ' dias trabalhados · ' + horas(t.trabalhado) + ' trabalhadas · ' + horas(t.extra) + ' extras · ' + t.faltas + ' falta(s) · ' + t.pernoites + ' pernoite(s).' }));
     alvo.appendChild(h('div', { class: 'decl', text: 'Declaro que os horários acima conferem com a minha jornada de trabalho no período. Intervalo para refeição e descanso pré-assinalado conforme o horário combinado.' }));
-    alvo.appendChild(h('div', { class: 'assin' }, [h('div', { text: p.nome + ' (empregada)' }), h('div', { text: (cfg.empregador || 'Empregador(a)') })]));
+    alvo.appendChild(h('div', { class: 'assin' }, [h('div', { text: (p.nome_completo || p.nome) + ' (empregada)' }), h('div', { text: (cfg.empregador || 'Empregador(a)') })]));
     setTimeout(function () { window.print(); }, 150);
   }
 
@@ -779,7 +779,7 @@
     sel.value = S.rotinaPessoa;
     c.appendChild(h('div', { class: 'linha', style: 'margin-bottom:6px' }, [h('div', { style: 'flex:1;min-width:200px' }, [sel]),
       h('button', { class: 'btn prim', onclick: function () { formTarefa({ funcionaria: S.rotinaPessoa }); } }, ['➕ Nova tarefa'])]));
-    c.appendChild(h('p', { class: 'suave peq', text: 'O que aparece no checklist de cada dia. Uma tarefa avulsa ("só num dia") serve para pedidos pontuais, como limpar a geladeira amanhã.' }));
+    c.appendChild(h('p', { class: 'suave peq', text: 'O que aparece no checklist de cada dia. Uma tarefa avulsa ("só num dia") serve para pedidos pontuais, como limpar a geladeira amanhã. Para mudar o cardápio, edite as tarefas que começam com "Jantar:". Em "Como fazer", a primeira linha é o resumo e as outras são o passo a passo.' }));
     var ts = S.dados.tarefas.filter(function (t) { return t.funcionaria === S.rotinaPessoa && t.ativa === 'SIM'; })
       .sort(function (a, b) { return (+a.ordem || 0) - (+b.ordem || 0); });
     var hoje = S.dados.resumo.hoje;
@@ -800,7 +800,7 @@
       lista.forEach(function (t, i) {
         cart.appendChild(h('div', { class: 'linha', style: 'padding:9px 0;flex-wrap:nowrap;' + (i ? 'border-top:1px solid #f0ece5' : '') }, [
           h('span', { style: 'font-size:24px;width:32px;text-align:center', text: t.emoji }),
-          h('div', { style: 'flex:1;min-width:0' }, [h('b', { text: t.titulo }), t.detalhe ? h('div', { class: 'suave peq', text: t.detalhe }) : null,
+          h('div', { style: 'flex:1;min-width:0' }, [h('b', { text: t.titulo }), t.detalhe ? h('div', { class: 'suave peq', text: t.detalhe.split('\n')[0] }) : null,
             g[0].charAt(0) === 'D' && g[0] !== 'DATA' || g[0] === 'MENSAL' || g[0] === 'DATA' ? h('div', { class: 'peq', style: 'color:#174a7c', text: t.quandoTexto }) : null]),
           h('button', { class: 'icone-btn', title: 'Editar', onclick: function () { formTarefa(t); } }, ['✏️']),
           h('button', { class: 'icone-btn', title: 'Apagar', onclick: function () {
@@ -820,7 +820,7 @@
     var diasSel = modo === 'dias' ? q.slice(5).split(',') : [];
     var emoji = t.emoji || '🧹';
     var inTitulo = h('input', { type: 'text', value: t.titulo || '', maxlength: '60', placeholder: 'Ex.: Limpar a geladeira' });
-    var inDet = h('textarea', { maxlength: '300', placeholder: 'Explique como fazer (opcional)' }); inDet.value = t.detalhe || '';
+    var inDet = h('textarea', { maxlength: '2500', placeholder: 'Explique como fazer (opcional)' }); inDet.value = t.detalhe || '';
     var selP = h('select', null, S.dados.equipe.filter(function (p) { return p.checklist === 'SIM'; }).map(function (p) { return h('option', { value: p.id, text: p.nome }); }));
     selP.value = t.funcionaria || S.rotinaPessoa;
     var gEmo = h('div', { class: 'emojis' });
@@ -990,6 +990,7 @@
   }
   function formPessoa(p) {
     var inNome = h('input', { type: 'text', value: p.nome || '', maxlength: '40' });
+    var inCompl = h('input', { type: 'text', value: p.nome_completo || '', maxlength: '90', placeholder: 'Igual ao documento' });
     var inCpf = h('input', { type: 'text', inputmode: 'numeric', value: p.cpf ? cpfFmt(p.cpf) : '', placeholder: '000.000.000-00', maxlength: '14' });
     var inFun = h('input', { type: 'text', value: p.funcao || '', maxlength: '50' });
     var dias = seletorDias(p.dias), pern = seletorDias(p.pernoite);
@@ -1001,6 +1002,7 @@
     abrirModal([
       h('h2', { text: p.id ? '✏️ ' + p.nome : '➕ Nova funcionária' }),
       h('label', { class: 'campo' }, ['Nome (como aparece para ela)', inNome]),
+      h('label', { class: 'campo' }, ['Nome completo (sai na folha de ponto)', inCompl]),
       h('label', { class: 'campo' }, ['CPF (é o login dela)', inCpf]),
       h('label', { class: 'campo' }, ['Função', inFun]),
       h('div', { class: 'campo', style: 'font-weight:600;font-size:14.5px' }, ['Dias de trabalho', dias.el]),
@@ -1010,7 +1012,7 @@
       chk.el, bb.el, atv.el,
       h('button', { class: 'btn prim cheio', onclick: function () {
         if (!inNome.value.trim()) return toast('Informe o nome.', true);
-        var reg = { id: p.id, nome: inNome.value.trim(), cpf: inCpf.value, funcao: inFun.value.trim(), dias: dias.valor(), entrada: inE.value, saida: inS.value,
+        var reg = { id: p.id, nome: inNome.value.trim(), nome_completo: inCompl.value.trim(), cpf: inCpf.value, funcao: inFun.value.trim(), dias: dias.valor(), entrada: inE.value, saida: inS.value,
           intervalo: inInt.value || '0', pernoite: pern.valor(), checklist: chk.valor(), bebe: bb.valor(), ativa: atv.valor() };
         chamar('admin_salvar', { tabela: 'Equipe', registro: reg }).then(function (r) {
           if (!r.ok) return toast(r.erro, true);

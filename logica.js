@@ -14,7 +14,7 @@ var Logica = (function () {
   'use strict';
 
   var TABELAS = {
-    Equipe: ['id', 'nome', 'cpf', 'funcao', 'dias', 'entrada', 'saida', 'intervalo', 'pernoite', 'checklist', 'ativa', 'bebe'],
+    Equipe: ['id', 'nome', 'cpf', 'funcao', 'dias', 'entrada', 'saida', 'intervalo', 'pernoite', 'checklist', 'ativa', 'bebe', 'nome_completo'],
     Tarefas: ['id', 'funcionaria', 'quando', 'titulo', 'detalhe', 'emoji', 'ordem', 'ativa'],
     Checklist: ['id', 'data', 'funcionaria', 'tarefa', 'titulo', 'detalhe', 'emoji', 'origem', 'feito', 'hora_feito', 'transferida'],
     Ponto: ['id', 'data', 'funcionaria', 'tipo', 'hora', 'momento', 'foto', 'lat', 'lng', 'precisao', 'distancia_m', 'pernoite', 'pendentes', 'manual', 'obs', 'registrado_em'],
@@ -139,6 +139,9 @@ var Logica = (function () {
     return q;
   }
 
+  // Tarefa cujo título começa com "Jantar" vira o cartão "Jantar de hoje" e nunca passa para o dia seguinte
+  function ehJantar(titulo) { return /^\s*jantar\b/i.test(String(titulo || '')); }
+
   function rotinaDoDia(env, pessoa, data) {
     return env.db.all('Tarefas').filter(function (t) { return t.funcionaria === pessoa.id && tarefaVale(t, pessoa, data); })
       .sort(function (a, b) { return (+a.ordem || 0) - (+b.ordem || 0); });
@@ -159,7 +162,7 @@ var Logica = (function () {
       var origemData = String(r.origem).indexOf('PENDENTE:') === 0 ? r.origem.slice(9) : r.data;
       var repete = idsRotina.indexOf(r.tarefa) >= 0 && String(r.origem).indexOf('AVULSA') !== 0;
       var jaExiste = doDia.some(function (x) { return x.tarefa === r.tarefa && String(x.origem).indexOf('PENDENTE:') === 0; });
-      if (!repete && !jaExiste) {
+      if (!repete && !jaExiste && !ehJantar(r.titulo)) {
         novas.push({ id: novoId('c'), data: data, funcionaria: pessoa.id, tarefa: r.tarefa, titulo: r.titulo, detalhe: r.detalhe,
           emoji: r.emoji, origem: 'PENDENTE:' + origemData, feito: '', hora_feito: '', transferida: '' });
       }
@@ -187,7 +190,7 @@ var Logica = (function () {
   function formatarItem(r) {
     var pend = String(r.origem).indexOf('PENDENTE:') === 0;
     return { id: r.id, titulo: r.titulo, detalhe: r.detalhe || '', emoji: r.emoji || '✅', feito: sim(r.feito),
-      hora_feito: r.hora_feito || '', pendenteDe: pend ? dataBr(r.origem.slice(9)) : '', avulsa: r.origem === 'AVULSA' };
+      hora_feito: r.hora_feito || '', pendenteDe: pend ? dataBr(r.origem.slice(9)) : '', avulsa: r.origem === 'AVULSA', jantar: !pend && ehJantar(r.titulo) };
   }
 
   /* ---------------- tela da funcionária ---------------- */
@@ -822,6 +825,53 @@ var Logica = (function () {
       alimentos: Object.keys(alimentos).map(function (k) { return alimentos[k]; }).sort(function (a, b) { return a.desde < b.desde ? -1 : 1; }) };
   }
 
+  /* ---------------- cardápio do jantar (editável no painel, aba Rotina) ---------------- */
+  // Detalhe: a 1ª linha é o resumo; as outras são o passo a passo.
+  function jantaresIniciais() {
+    function j(dia, titulo, linhas) {
+      return { id: 'jantar-' + dia, funcionaria: 'p-belinha', quando: 'DIAS:' + dia, titulo: 'Jantar: ' + titulo, detalhe: linhas.join('\n'), emoji: '🍽️', ordem: '1', ativa: 'SIM' };
+    }
+    return [
+      j(1, 'tapioca com frango e queijo', [
+        'Deixar 3 potes tampados na geladeira: massa, frango e queijo.',
+        'Massa: 100 g de goma de tapioca, peneirada.',
+        'Frango: 100 g já cozido, temperado e bem desfiado (150 g de peito cru).',
+        'Queijo Minas: 60 g ralado no ralo grosso.',
+        'Antes de sair: pôr 250 g de feijão de molho em bastante água, na geladeira, para a sopa de terça.'
+      ]),
+      j(2, 'sopa de feijão com carne', [
+        'Deixar a sopa pronta na panela, tampada, na geladeira.',
+        'Separar: feijão de molho, 400 g de acém em cubos, 2 cenouras, 1 batata, 1 cebola, 2 dentes de alho, extrato de tomate, louro e 50 g de macarrão pequeno.',
+        'Dourar bem a carne com 1 colher de azeite na panela de pressão. Juntar cebola, alho e 1 colher de extrato de tomate.',
+        'Pôr 1 litro e meio de água e o louro. Cozinhar 20 minutos na pressão.',
+        'Esperar a pressão sair toda. Juntar o feijão escorrido, a cenoura e a batata, sem passar de 2/3 da panela. Mais 25 minutos na pressão.',
+        'Esperar a pressão sair toda. Tirar o louro e separar a carne.',
+        'Deixar amornar e bater o feijão, os legumes e o caldo até ficar liso.',
+        'Cortar a carne em pedacinhos de 1 cm, bem macios.',
+        'Congelar metade do caldo e metade da carne, sem macarrão.',
+        'Na outra metade, pôr sal aos poucos, provando. Ferver, cozinhar o macarrão até ficar macio e voltar a carne.',
+        'Deixar esfriar um pouco e guardar na geladeira.',
+        'Antes de sair: se as coxas de frango estiverem congeladas, passar para a geladeira.'
+      ]),
+      j(3, 'coxas de frango com macarrão', [
+        'Deixar o frango e o macarrão prontos, em potes separados, na geladeira.',
+        'Temperar 4 coxas com alho, limão e pouco sal. Deixar 30 minutos na geladeira.',
+        'Assar a 200 graus por uns 45 minutos, virando na metade, até dourar.',
+        'Conferir perto do osso: não pode ter nenhuma parte rosada.',
+        'Cozinhar 120 g de macarrão curto até ficar macio.',
+        'Misturar o macarrão com molho de tomate simples, para não ressecar.',
+        'Deixar esfriar um pouco e guardar na geladeira.'
+      ]),
+      j(4, 'cuscuz com ovo mexido e queijo', [
+        'Deixar na geladeira: a cuscuzeira montada, os ovos e o queijo.',
+        'Cuscuz: misturar 100 g de flocão, 1 pitada de sal e 120 ml de água. Descansar 10 minutos.',
+        'Pôr o cuscuz na cuscuzeira, tampar e guardar na geladeira.',
+        'Ovos: quebrar 2 ovos hoje mesmo, em um potinho tampado, na geladeira.',
+        'Queijo Minas: 60 g ralado no ralo grosso, em pote na geladeira.'
+      ])
+    ];
+  }
+
   /* ---------------- dados iniciais ---------------- */
   function dadosIniciais(demo, inicio) {
     var equipe = [
@@ -869,7 +919,7 @@ var Logica = (function () {
       { chave: 'bebe_nome', valor: 'Fernandinho' }, { chave: 'bebe_nascimento', valor: '' },
       { chave: 'intervalo_mamada_h', valor: '3' }, { chave: 'febre_c', valor: '37.8' }
     ];
-    return { Equipe: equipe, Tarefas: tarefas, Config: cfg, RemediosBebe: [] };
+    return { Equipe: equipe, Tarefas: tarefas.concat(jantaresIniciais()), Config: cfg, RemediosBebe: [] };
   }
 
   /* ---------------- roteador ---------------- */
@@ -909,7 +959,7 @@ var Logica = (function () {
   }
 
   return {
-    TABELAS: TABELAS, tratar: tratar, dadosIniciais: dadosIniciais,
+    jantaresIniciais: jantaresIniciais, TABELAS: TABELAS, tratar: tratar, dadosIniciais: dadosIniciais,
     TIPOS_BEBE: TIPOS_BEBE,
     util: { fmtData: fmtData, fmtHora: fmtHora, fmtCompleto: fmtCompleto, somaDias: somaDias, diaSemana: diaSemana, minHhmm: minHhmm, hhmm: hhmm, novoId: novoId, descreverQuando: descreverQuando, DIAS_NOME: DIAS_NOME }
   };

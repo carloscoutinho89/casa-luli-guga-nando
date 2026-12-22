@@ -12,7 +12,7 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
 <title>Casa de Luli, Guga e Nando</title>
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <div id="faixa-demo" class="faixa-demo" hidden>
@@ -49,6 +49,7 @@
     </div>
     <div id="area-folga"></div>
     <div id="area-ponto"></div>
+    <div id="area-jantar"></div>
     <div id="area-recados"></div>
     <div id="area-bebe"></div>
     <div id="area-tarefas"></div>
@@ -81,10 +82,10 @@
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="foto-problema" accept="image/*" capture="environment" hidden>
 
-<script src="config.js"></script>
-<script src="logica.js"></script>
-<script src="api.js"></script>
-<script src="bebe-ui.js"></script>
+<script src="config.js?v=3"></script>
+<script src="logica.js?v=3"></script>
+<script src="api.js?v=3"></script>
+<script src="bebe-ui.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -218,6 +219,8 @@
         [h('span', { class: 'ico', text: '☀️' }), 'CHEGUEI', h('small', { text: 'Tirar a selfie e bater o ponto de entrada' })]));
     }
 
+    desenharJantar();
+
     // recados
     var ar = limpar($('area-recados'));
     (e.recados || []).forEach(function (txt) {
@@ -238,6 +241,40 @@
     $('rodape').hidden = !e.turnoAberto;
   }
 
+  /* ---------- jantar do dia ---------- */
+  function linhasDe(t) { return String(t.detalhe || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function nomeJantar(t) { var n = t.titulo.replace(/^\s*jantar\s*[:\-]?\s*/i, '') || t.titulo; return n.charAt(0).toUpperCase() + n.slice(1); }
+  function desenharJantar() {
+    var e = S.estado, aj = limpar($('area-jantar'));
+    if (e.pessoa.id !== 'p-belinha' || e.ausencia) return;
+    var js = (e.tarefas || []).filter(function (t) { return t.jantar; });
+    if (!js.length) {
+      if (e.diaNome === 'Sexta-feira') aj.appendChild(h('div', { class: 'jantar' }, [h('div', { class: 'jt-topo' }, [h('span', { class: 'ico', text: '🍽️' }),
+        h('div', { class: 'txt' }, [h('b', { text: 'Jantar de hoje' }), h('strong', { text: 'Jantar especial em família' })]), botaoFalar('Jantar de hoje: jantar especial em família. Não precisa deixar pronto.')]),
+        h('p', { text: 'Não precisa deixar pronto.' })]));
+      return;
+    }
+    js.forEach(function (t) {
+      var ls = linhasDe(t), nome = nomeJantar(t);
+      aj.appendChild(h('div', { class: 'jantar' }, [
+        h('div', { class: 'jt-topo' }, [h('span', { class: 'ico', text: '🍽️' }),
+          h('div', { class: 'txt' }, [h('b', { text: 'Jantar de hoje' }), h('strong', { text: nome })]),
+          botaoFalar('Jantar de hoje: ' + nome + '. ' + (ls[0] || ''))]),
+        ls[0] ? h('p', { text: ls[0] }) : null,
+        ls.length > 1 ? h('button', { class: 'botao branco menor', onclick: function () { verPreparo(nome, ls); } }, [h('span', { class: 'ico', text: '📖' }), 'Ver como preparar']) : null
+      ]));
+    });
+  }
+  function verPreparo(nome, ls) {
+    abrirModal([
+      h('h2', { text: '🍽️ ' + nome }),
+      h('p', { class: 'sub', text: ls[0] }),
+      h('ol', { class: 'passos' }, ls.slice(1).map(function (x) { return h('li', null, [h('span', { text: x }), botaoFalar(x)]); })),
+      h('button', { class: 'botao verde', onclick: function () { if (podeFalar) speechSynthesis.cancel(); fecharModal(); } }, ['Fechar'])
+    ]);
+    $('modal-caixa').scrollTop = 0;
+  }
+
   function desenharTarefas() {
     var e = S.estado; var at = limpar($('area-tarefas'));
     if (!e.pessoa.checklist || !e.tarefas || !e.tarefas.length) return;
@@ -255,12 +292,12 @@
     if (feitas === total) at.appendChild(h('div', { class: 'parabens', text: '🎉 Tudo feito! Parabéns!' }));
     e.tarefas.forEach(function (t) {
       var etq = t.pendenteDe ? h('span', { class: 'etq pend', text: '⚠️ Ficou do dia ' + t.pendenteDe }) : t.avulsa ? h('span', { class: 'etq avulsa', text: '⭐ Só hoje' }) : null;
-      var fala = t.titulo + (t.detalhe ? '. ' + t.detalhe : '');
+      var fala = t.titulo + (t.detalhe ? '. ' + linhasDe(t)[0] : '');
       var linha = h('div', { class: 'tarefa' + (t.feito ? ' feita' : '') + (t.pendenteDe ? ' pendente-ontem' : '') + (podeMarcar ? '' : ' bloqueada'),
         role: 'checkbox', 'aria-checked': t.feito ? 'true' : 'false', tabindex: '0', 'data-id': t.id,
         onclick: function () { alternar(t); } }, [
         h('span', { class: 'emoji', text: t.emoji || '✅' }),
-        h('span', { class: 'meio' }, [etq, h('span', { class: 'nome', text: t.titulo }), t.detalhe ? h('span', { class: 'det', text: t.detalhe }) : null,
+        h('span', { class: 'meio' }, [etq, h('span', { class: 'nome', text: t.titulo }), t.detalhe ? h('span', { class: 'det', text: linhasDe(t)[0] }) : null,
           t.feito && t.hora_feito ? h('span', { class: 'det', text: 'Feito às ' + t.hora_feito }) : null]),
         botaoFalar(fala),
         h('span', { class: 'marca', text: t.feito ? '✓' : '' })

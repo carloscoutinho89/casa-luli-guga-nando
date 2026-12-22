@@ -175,8 +175,14 @@ var Demo = (function () {
 
   function garantir() {
     mem = ler();
-    if (!mem || !mem.tabelas) criar();
+    if (!mem || !mem.tabelas) { criar(); mem.cardapio = 1; }
     Object.keys(Logica.TABELAS).forEach(function (t) { if (!mem.tabelas[t]) mem.tabelas[t] = []; });
+    if (!mem.cardapio) { // aparelho que já usava a demonstração: acrescenta o cardápio sem apagar nada
+      Logica.jantaresIniciais().forEach(function (j) {
+        if (!mem.tabelas.Tarefas.some(function (t) { return t.id === j.id; })) mem.tabelas.Tarefas.push(j);
+      });
+      mem.cardapio = 1;
+    }
   }
 
   return {
