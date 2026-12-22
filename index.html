@@ -12,7 +12,7 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
 <title>Casa de Luli, Guga e Nando</title>
-<link rel="stylesheet" href="estilo.css?v=5">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <div id="faixa-demo" class="faixa-demo" hidden>
@@ -82,10 +82,10 @@
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="foto-problema" accept="image/*" capture="environment" hidden>
 
-<script src="config.js?v=5"></script>
-<script src="logica.js?v=5"></script>
-<script src="api.js?v=5"></script>
-<script src="bebe-ui.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="logica.js?v=6"></script>
+<script src="api.js?v=6"></script>
+<script src="bebe-ui.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -206,7 +206,7 @@
     var ap = limpar($('area-ponto'));
     if (e.turnoAberto) {
       ap.appendChild(h('div', { class: 'cartao' }, [h('div', { class: 'ponto-ok' }, [h('span', { class: 'grande', text: '✅' }),
-        h('span', null, ['Você chegou às ' + e.entrada, h('small', { text: 'Bom trabalho! Quando terminar, toque no botão laranja lá embaixo.' })])])]));
+        h('span', null, ['Você chegou às ' + e.entrada + (e.dormiuAqui ? ' de ontem' : ''), h('small', { text: e.dormiuAqui ? '🌙 Você dormiu aqui. Quando for embora, toque no botão laranja lá embaixo.' : e.hojePernoite ? '🌙 Hoje é dia de dormir aqui: não precisa bater a saída hoje. Bata amanhã, quando for embora.' : 'Bom trabalho! Quando terminar, toque no botão laranja lá embaixo.' })])])]));
     } else if (e.saida) {
       ap.appendChild(h('div', { class: 'cartao' }, [
         h('div', { class: 'ponto-ok' }, [h('span', { class: 'grande', text: '🏡' }),
@@ -395,15 +395,21 @@
   }
 
   function perguntarPernoite() {
-    if (!S.estado.perguntarPernoite) { registrar('SAIDA', { pernoite: false }); return; }
+    if (!S.estado.perguntarPernoite) { registrar('SAIDA', { pernoite: !!S.estado.dormiuAqui }); return; }
     abrirModal([
       h('h2', { text: '🌙 Você vai dormir aqui hoje?' }),
-      h('p', { class: 'sub', text: 'Isso fica anotado como pernoite.' }),
-      h('button', { class: 'botao verde', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: true }); } }, [h('span', { class: 'ico', text: '🛏️' }), 'Sim, vou dormir aqui']),
+      h('p', { class: 'sub', text: 'Se for dormir aqui, não precisa bater a saída hoje.' }),
+      h('button', { class: 'botao verde', onclick: function () { avisoPernoite(); } }, [h('span', { class: 'ico', text: '🛏️' }), 'Sim, vou dormir aqui']),
       h('div', { class: 'espaco' }),
       h('button', { class: 'botao branco', onclick: function () { fecharModal(); registrar('SAIDA', { pernoite: false }); } }, [h('span', { class: 'ico', text: '🚌' }), 'Não, vou para casa'])
     ]);
     falar('Você vai dormir aqui hoje?');
+  }
+
+  function avisoPernoite() {
+    var m = 'Não precisa bater o ponto agora. Amanhã, quando for embora, toque em TERMINEI O DIA e tire a selfie.';
+    abrirModal([h('h2', { text: '🌙 Boa noite!' }), h('p', { class: 'sub', text: m }), h('button', { class: 'botao verde', onclick: fecharModal }, ['OK, entendi'])]);
+    falar('Boa noite! ' + m);
   }
 
   function registrar(tipo, extra) {

@@ -183,10 +183,10 @@
 <div id="toast" class="toast" hidden></div>
 <div id="folha"></div>
 
-<script src="config.js?v=5"></script>
-<script src="logica.js?v=5"></script>
-<script src="api.js?v=5"></script>
-<script src="bebe-ui.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="logica.js?v=6"></script>
+<script src="api.js?v=6"></script>
+<script src="bebe-ui.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -364,7 +364,7 @@
   }
   function linhaBatida(rot, b, nome) {
     return h('div', { class: 'batida' }, [
-      h('span', { class: 'suave', text: rot }), h('b', { text: b.hora }),
+      h('span', { class: 'suave', text: rot }), h('b', { text: (b.diaSeguinte ? b.diaSeguinte.toLowerCase() + ' ' : '') + b.hora }),
       b.foto ? h('button', { class: 'foto-btn', onclick: function () { verFoto(b.foto, rot + ' de ' + nome + ' às ' + b.hora); } }, ['📷 selfie']) : null,
       textoLocal(b),
       b.pendentes ? h('span', { class: 'chip c-laranja', text: b.pendentes + ' pendente' + (b.pendentes > 1 ? 's' : '') }) : null
@@ -672,7 +672,7 @@
     var tb = h('tbody');
     f.dias.slice().reverse().forEach(function (d) {
       var ent = d.batidas.map(function (b) { return b.entrada ? b.entrada.hora : '?'; }).join(' / ');
-      var sai = d.batidas.map(function (b) { return b.saida ? b.saida.hora : (d.status === 'TRABALHANDO' ? '…' : '?'); }).join(' / ');
+      var sai = d.batidas.map(function (b) { return b.saida ? (b.saida.diaSeguinte ? b.saida.diaSeguinte.toLowerCase() + ' ' : '') + b.saida.hora : (d.status === 'TRABALHANDO' ? '…' : '?'); }).join(' / ');
       var s = d.extra ? h('span', { class: 'pos', text: saldo(d.extra) }) : d.menos ? h('span', { class: 'neg', text: saldo(-d.menos) }) : '';
       var obs = [];
       if (d.status !== 'TRABALHOU' && d.status !== 'FOLGA' || !d.batidas.length) obs.push(chipStatus(d));
@@ -795,7 +795,7 @@
         obs.push((y.aprovacao === 'PENDENTE' ? '🚩 ' : '') + x[0] + (y.local === 'fora' ? ' fora do local' : ' sem localização') + ': ' + y.justificativa + ' (' + { PENDENTE: 'AGUARDANDO APROVAÇÃO', APROVADO: 'aprovado', RECUSADO: 'não aprovado' }[y.aprovacao] + ')');
       }); });
       var ent = d.batidas.map(function (b) { return b.entrada ? b.entrada.hora : ''; }).join(' / ');
-      var sai = d.batidas.map(function (b) { return b.saida ? b.saida.hora : ''; }).join(' / ');
+      var sai = d.batidas.map(function (b) { return b.saida ? (b.saida.diaSeguinte ? b.saida.diaSeguinte + ' ' : '') + b.saida.hora : ''; }).join(' / ');
       tb.appendChild(h('tr', { class: d.diaSemana === 0 || d.diaSemana === 6 ? 'fds' : '' }, [
         h('td', { text: d.dataBr }), h('td', { text: d.diaCurto }), h('td', { text: ent }),
         h('td', { text: d.intervalo ? d.intervalo + ' min' : '' }), h('td', { text: sai }),
@@ -1111,11 +1111,13 @@
     ]));
     var inTol = h('input', { type: 'number', min: '0', max: '30', value: cfg.tolerancia_min || '10' });
     var inIni = h('input', { type: 'date', value: cfg.inicio || '' });
+    var inPern = h('input', { type: 'time', value: cfg.pernoite_ate || '10:00' });
     c.appendChild(h('div', { class: 'cartao' }, [
       h('h3', { text: '⏱️ Regras do ponto', style: 'margin-bottom:10px' }),
       h('label', { class: 'campo' }, ['Tolerância de atraso e hora extra (minutos)', inTol]),
+      h('label', { class: 'campo' }, ['Pernoite vai até (do dia seguinte; depois disso é hora extra)', inPern]),
       h('label', { class: 'campo' }, ['Início do controle (dias antes não contam como falta)', inIni]),
-      h('button', { class: 'btn', onclick: function () { Promise.all([salvarCfg('tolerancia_min', inTol.value), salvarCfg('inicio', inIni.value)]).then(function () { toast('Salvo.'); carregar(true); }); } }, ['Salvar'])
+      h('button', { class: 'btn', onclick: function () { Promise.all([salvarCfg('tolerancia_min', inTol.value), salvarCfg('inicio', inIni.value), salvarCfg('pernoite_ate', inPern.value || '10:00')]).then(function () { toast('Salvo.'); carregar(true); }); } }, ['Salvar'])
     ]));
     var inEmp = h('input', { type: 'text', value: cfg.empregador || '', placeholder: 'Nome de quem assina a carteira' });
     var inEnd = h('input', { type: 'text', value: cfg.endereco || '', placeholder: 'Rua, número, bairro, cidade' });

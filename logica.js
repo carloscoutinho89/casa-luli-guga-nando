@@ -30,6 +30,7 @@ var Logica = (function () {
 
   var DIAS_NOME = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
   var OFFSET_MIN = -180; // Recife: UTC-3, sem horário de verão
+  var TURNO_PERNOITE_MIN = 40 * 60; // dia de pernoite: a saída é batida no dia seguinte
   var TURNO_MAX_MIN = 20 * 60; // entrada sem saída há mais de 20h: considera esquecida
 
   /* ---------------- utilidades de data e hora (hora local fixa) ---------------- */
@@ -78,7 +79,7 @@ var Logica = (function () {
 
   /* ---------------- leitura de dados ---------------- */
   function config(env) {
-    var c = { raio_m: '150', tolerancia_min: '10', casa_lat: '', casa_lng: '', empregador: '', endereco: '', inicio: '',
+    var c = { raio_m: '150', tolerancia_min: '10', casa_lat: '', casa_lng: '', empregador: '', endereco: '', inicio: '', pernoite_ate: '10:00',
       bebe_nome: 'Fernandinho', bebe_nascimento: '', intervalo_mamada_h: '3', febre_c: '37.8' };
     env.db.all('Config').forEach(function (r) { if (r.chave) c[r.chave] = r.valor; });
     return c;
@@ -105,7 +106,9 @@ var Logica = (function () {
     var ps = pontosDe(env, pessoaId); var ult = ps[ps.length - 1];
     if (!ult || ult.tipo !== 'ENTRADA') return null;
     var agoraMin = minAbs(fmtCompleto(env.agora()));
-    if (agoraMin - minAbs(ult.momento) > TURNO_MAX_MIN) return null;
+    var dona = env.db.all('Equipe').filter(function (r) { return r.id === pessoaId; })[0];
+    var maximo = dona && lista(dona.pernoite).indexOf(String(diaSemana(ult.data))) >= 0 ? TURNO_PERNOITE_MIN : TURNO_MAX_MIN;
+    if (agoraMin - minAbs(ult.momento) > maximo) return null;
     return ult;
   }
 
@@ -210,7 +213,7 @@ var Logica = (function () {
     var recados = env.db.all('Recados').filter(function (r) {
       return r.data === hoje && (r.para === 'TODAS' || r.para === pessoa.id);
     }).map(function (r) { return r.texto; });
-    var ds = diaSemana(dataTurno);
+    var ds = diaSemana(dataTurno); var diaPernoite = lista(pessoa.pernoite).indexOf(String(ds)) >= 0;
     var ausencia = env.db.all('Ausencias').filter(function (a) {
       return a.funcionaria === pessoa.id && a.inicio <= hoje && (a.fim || a.inicio) >= hoje;
     })[0];
@@ -220,7 +223,10 @@ var Logica = (function () {
       pessoa: { id: pessoa.id, nome: pessoa.nome, funcao: pessoa.funcao, checklist: sim(pessoa.checklist), bebe: sim(pessoa.bebe) },
       hoje: hoje, dataTurno: dataTurno, diaNome: DIAS_NOME[ds], dataBr: dataBr(dataTurno), horaServidor: fmtHora(agora),
       turnoAberto: !!aberto, entrada: aberto ? aberto.hora : entradaHoje, saida: saidaHoje,
-      perguntarPernoite: lista(pessoa.pernoite).indexOf(String(ds)) >= 0,
+      // no dia do pernoite (ou de madrugada) pergunta se vai dormir; de manhã, a saída já conta como pernoite
+      perguntarPernoite: diaPernoite && (hoje === dataTurno || hhmm(fmtHora(agora)) < 300),
+      hojePernoite: diaPernoite && hoje === dataTurno, dormiuAqui: diaPernoite && !!aberto && hoje > dataTurno && hhmm(fmtHora(agora)) >= 300,
+      pernoiteAte: config(env).pernoite_ate,
       diaDeTrabalho: lista(pessoa.dias).indexOf(String(diaSemana(hoje))) >= 0,
       ausencia: ausencia ? ausencia.tipo : '',
       tarefas: tarefas, recados: recados
@@ -259,7 +265,7 @@ var Logica = (function () {
     env.db.insert('Ponto', {
       id: novoId('p'), data: data, funcionaria: pessoa.id, tipo: tipo, hora: hora, momento: momento, foto: fotoId,
       lat: d.lat ? String(d.lat) : '', lng: d.lng ? String(d.lng) : '', precisao: d.precisao ? String(Math.round(d.precisao)) : '',
-      distancia_m: dist, pernoite: tipo === 'SAIDA' && d.pernoite ? 'SIM' : '', pendentes: pendentes, manual: '', obs: '',
+      distancia_m: dist, pernoite: tipo === 'SAIDA' && (d.pernoite || (fmtData(agora) > data && hhmm(hora) >= 300 && lista(pessoa.pernoite).indexOf(String(diaSemana(data))) >= 0)) ? 'SIM' : '', pendentes: pendentes, manual: '', obs: '',
       registrado_em: fmtCompleto(agora), justificativa: justificativa, aprovacao: motivoLocal ? 'PENDENTE' : ''
     });
     var estado = estadoFuncionaria(env, pessoa);
@@ -325,7 +331,7 @@ var Logica = (function () {
     var local = 'sem';
     if (dist !== null) local = dist <= (+cfg.raio_m || 150) ? 'casa' : 'fora';
     else if (p.lat) local = 'sem_casa';
-    return { id: p.id, hora: p.hora, foto: p.foto || '', local: local, distancia: dist, manual: sim(p.manual), obs: p.obs || '',
+    return { id: p.id, hora: p.hora, diaSeguinte: String(p.momento).slice(0, 10) > p.data ? ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][diaSemana(String(p.momento).slice(0, 10))] : '', foto: p.foto || '', local: local, distancia: dist, manual: sim(p.manual), obs: p.obs || '',
       lat: p.lat || '', lng: p.lng || '', precisao: p.precisao || '', registrado: p.registrado_em || '', justificativa: p.justificativa || '', aprovacao: p.aprovacao || '',
       pernoite: sim(p.pernoite), pendentes: p.pendentes === '' ? null : +p.pendentes };
   }
@@ -340,13 +346,19 @@ var Logica = (function () {
       var bruto = sP - eP; if (bruto < 0) bruto += 1440;
       previsto = bruto > 360 ? bruto - intervalo : bruto;
     }
-    var brutoTrab = 0, completo = true;
+    var brutoTrab = 0, completo = true, extraPernoite = 0;
     pares.forEach(function (p) {
-      if (p.e && p.s) brutoTrab += minAbs(p.s.momento) - minAbs(p.e.momento);
+      if (p.e && p.s && sim(p.s.pernoite) && sP !== null && String(p.s.momento).slice(0, 10) > data) {
+        // pernoite: o dia vale até a saída combinada; a noite não conta como hora; depois do limite do dia seguinte é extra
+        var ini = minAbs(p.e.momento), fimDia = minAbs(data + ' ' + minHhmm(sP));
+        var limite = minAbs(somaDias(data, 1) + ' ' + minHhmm(hhmm(cfg.pernoite_ate) === null ? 600 : hhmm(cfg.pernoite_ate)));
+        brutoTrab += Math.max(0, fimDia - ini);
+        extraPernoite += Math.max(0, minAbs(p.s.momento) - limite);
+      } else if (p.e && p.s) brutoTrab += minAbs(p.s.momento) - minAbs(p.e.momento);
       else completo = false;
     });
     var interv = brutoTrab > 360 ? intervalo : 0;
-    var trabalhado = pares.length ? Math.max(0, brutoTrab - interv) : null;
+    var trabalhado = pares.length ? Math.max(0, brutoTrab - interv) + extraPernoite : null;
     var primeira = pares.filter(function (p) { return p.e; })[0];
     var atraso = 0;
     if (programado && eP !== null && primeira) {
@@ -890,7 +902,7 @@ var Logica = (function () {
   /* ---------------- dados iniciais ---------------- */
   function dadosIniciais(demo, inicio) {
     var equipe = [
-      { id: 'p-belinha', nome: 'Belinha', cpf: demo ? '11111111111' : '', funcao: 'Doméstica e babá', dias: '1,2,3,4,5', entrada: '07:00', saida: '15:00', intervalo: '60', pernoite: '5', checklist: 'SIM', ativa: 'SIM', bebe: 'NAO' },
+      { id: 'p-belinha', nome: 'Belinha', cpf: demo ? '11111111111' : '', funcao: 'Doméstica e babá', dias: '1,2,3,4,5', entrada: '06:30', saida: '15:54', intervalo: '60', pernoite: '5', checklist: 'SIM', ativa: 'SIM', bebe: 'NAO' },
       { id: 'p-duda', nome: 'Duda', cpf: demo ? '22222222222' : '', funcao: 'Babá de fim de semana', dias: '6,0', entrada: demo ? '08:00' : '', saida: demo ? '20:00' : '', intervalo: '120', pernoite: '6,0', checklist: 'NAO', ativa: 'SIM', bebe: 'NAO' },
       { id: 'p-solange', nome: 'Solange', cpf: demo ? '33333333333' : '', funcao: 'Cozinha', dias: '2,5,0', entrada: demo ? '08:00' : '', saida: demo ? '14:00' : '', intervalo: '0', pernoite: '', checklist: 'NAO', ativa: 'SIM', bebe: 'NAO' },
       { id: 'p-enfermeira', nome: 'Enfermeira', cpf: demo ? '44444444444' : '', funcao: 'Enfermeira do Fernandinho', dias: '1,2,3,4,5', entrada: demo ? '07:00' : '', saida: demo ? '19:00' : '', intervalo: '60', pernoite: '', checklist: 'SIM', ativa: demo ? 'SIM' : 'NAO', bebe: 'SIM' }
@@ -930,7 +942,7 @@ var Logica = (function () {
       { chave: 'raio_m', valor: '150' }, { chave: 'tolerancia_min', valor: '10' },
       { chave: 'casa_lat', valor: '' }, { chave: 'casa_lng', valor: '' },
       { chave: 'empregador', valor: 'Família Lobo Coutinho' }, { chave: 'endereco', valor: '' },
-      { chave: 'inicio', valor: inicio || '' },
+      { chave: 'inicio', valor: inicio || '' }, { chave: 'pernoite_ate', valor: '10:00' },
       { chave: 'bebe_nome', valor: 'Fernandinho' }, { chave: 'bebe_nascimento', valor: '' },
       { chave: 'intervalo_mamada_h', valor: '3' }, { chave: 'febre_c', valor: '37.8' }
     ];
